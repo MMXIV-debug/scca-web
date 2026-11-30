@@ -127,7 +127,7 @@ async function resumen(pool, calcular, q) {
         `SELECT l.medido_en,l.valor::float AS valor,u.simbolo AS unidad
          FROM lectura_original l JOIN variable v ON v.id=l.variable_id
          JOIN unidad u ON u.id=v.unidad_id
-         WHERE l.sensor_id=$1 AND l.calidad='valida' AND v.codigo='PM25'
+         WHERE l.sensor_id=$1 AND l.calidad='valida' AND v.codigo='PM25' AND l.medido_en<=now()
          ORDER BY l.medido_en DESC,l.id DESC LIMIT 1`,
         [fuente.sensor_id],
       )
@@ -136,7 +136,8 @@ async function resumen(pool, calcular, q) {
     const muestrasPorHora = fuente.intervalo ? Math.ceil(3600 / fuente.intervalo * Number(p.completitud_min_pct) / 100) : null;
     datos.motivo = `${datos.horas_validas} de ${datos.horas_requeridas} horas válidas requeridas en las últimas 24 horas cerradas. `
       + (muestrasPorHora ? `Cada hora necesita al menos ${muestrasPorHora} intervalos con lecturas válidas de PM2.5.` : 'Configura el intervalo de muestreo de esta fuente.');
-    if (fuente.valores.length >= datos.horas_requeridas && ultima && Date.now() - new Date(ultima.medido_en) < 3600000) {
+    const antiguedad = ultima ? Date.now() - new Date(ultima.medido_en).getTime() : NaN;
+    if (fuente.valores.length >= datos.horas_requeridas && antiguedad >= 0 && antiguedad < 3600000) {
       const promedio = fuente.valores.reduce((a, b) => a + b, 0) / fuente.valores.length,
         r = calcular(promedio);
       Object.assign(datos, {

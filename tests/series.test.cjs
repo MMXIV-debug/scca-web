@@ -25,6 +25,7 @@ function base(horasValidas, ultima = { medido_en: new Date(), valor: 0, unidad: 
       if (sql.includes('sitios_definidos')) return { rows: [{ sitios_definidos: 1, nodos_ubicados: 1 }] };
       if (sql.includes('ORDER BY l.medido_en')) {
         assert.match(sql, /v.codigo='PM25'/);
+        assert.match(sql, /l.medido_en<=now\(\)/);
         return { rows: ultima ? [ultima] : [] };
       }
       throw Error('Consulta inesperada');
@@ -62,6 +63,15 @@ test('ICA: sin lecturas no devuelve una concentración ficticia', async () => {
   assert.equal(r.ultima_pm25, null);
   assert.equal(r.ica_score, '-');
   assert.match(r.motivo, /0 de 18/);
+});
+
+test('ICA: no calcula con fechas futuras o inválidas', async () => {
+  for (const medido_en of [new Date(Date.now() + 3600000), 'fecha inválida']) {
+    const r = await resumen(base(24, { medido_en, valor: 12 }),
+      () => assert.fail('No debe calcular con una fecha inválida'), {});
+    assert.equal(r.ica_score, '-');
+    assert.equal(r.ica_estado, 'Datos desactualizados');
+  }
 });
 
 function datosDht() {
