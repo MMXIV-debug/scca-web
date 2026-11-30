@@ -1,5 +1,10 @@
 // Limitador de intentos en memoria (sin dependencias externas).
 function crearLimitador({ ventanaMs, max, maxClaves = 20000 }) {
+  for (const [nombre, valor] of Object.entries({ ventanaMs, max, maxClaves })) {
+    if (!Number.isSafeInteger(valor) || valor <= 0) {
+      throw new RangeError(`${nombre} debe ser un entero positivo.`);
+    }
+  }
   const mapa = new Map();
   const limpiar = () => {
     const ahora = Date.now();
