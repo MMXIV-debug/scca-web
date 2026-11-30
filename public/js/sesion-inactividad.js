@@ -4,12 +4,11 @@
   window.iniciarControlInactividad = function iniciarControlInactividad(onCerrarSesion) {
     let timer = null;
     let cerrado = false;
-    let ultimaActividad = Date.now();
-    const eventos = ['pointerdown', 'keydown', 'mousemove', 'scroll', 'touchstart'];
 
+    // Avisa al servidor, borra el token local y vuelve a la pantalla de acceso.
     const cerrarPorInactividad = () => {
       if (cerrado) return;
-      detener();
+      cerrado = true;
       const token = localStorage.getItem('token');
       if (token) {
         fetch('/api/logout', {
@@ -32,38 +31,33 @@
     };
 
     let ultimoAviso = 0;
+    // Envía como máximo un aviso por minuto aunque haya muchos movimientos del ratón.
     const avisarServidor = () => {
       const t = localStorage.getItem('token');
       if (!t || Date.now() - ultimoAviso < 60000) return;
       ultimoAviso = Date.now();
       fetch('/api/sesion/actividad', { method: 'POST', headers: { Authorization: 'Bearer ' + t } })
-        .then((r) => { if (r.status === 401) cerrarPorInactividad(); })
+        .then((r) => {
+          if (r.status === 401) cerrarPorInactividad();
+        })
         .catch(() => {});
     };
+    // Cada interacción del usuario reinicia la espera de 15 minutos.
     const reiniciar = () => {
       if (cerrado) return;
-      const ahora = Date.now();
-      if (ahora - ultimaActividad >= INACTIVIDAD_MS) {
-        cerrarPorInactividad();
-        return;
-      }
-      ultimaActividad = ahora;
       clearTimeout(timer);
       timer = setTimeout(cerrarPorInactividad, INACTIVIDAD_MS);
       avisarServidor();
     };
 
-    const detener = () => {
-      cerrado = true;
-      clearTimeout(timer);
-      eventos.forEach(ev => window.removeEventListener(ev, reiniciar));
-    };
-
-    eventos.forEach((ev) => {
+    ['pointerdown', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach((ev) => {
       window.addEventListener(ev, reiniciar, { passive: true });
     });
 
     reiniciar();
-    return detener;
+    return () => {
+      cerrado = true;
+      clearTimeout(timer);
+    };
   };
 })();

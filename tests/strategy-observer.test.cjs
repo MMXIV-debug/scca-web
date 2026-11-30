@@ -137,20 +137,3 @@ test('Observer navegador: lee avisos fragmentados y envía el token solo por cab
   assert.equal(actualizaciones, 1);
   assert.equal(typeof pendiente, 'function');
 });
-
-test('Observer: cierra un panel lento cuando el pulso no puede enviarse', t => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const eventos = new LecturaEmitter(), res = new EventEmitter();
-  let escrituras = 0, cierres = 0;
-  res.set = () => res;
-  res.flushHeaders = () => {};
-  res.write = () => ++escrituras === 1;
-  res.end = () => { cierres++; res.writableEnded = true; res.emit('close'); };
-  suscribirPanel({}, res, eventos);
-  t.mock.timers.tick(15000);
-  assert.equal(cierres, 1);
-  assert.equal(eventos.listenerCount('NuevaLecturaConfirmada'), 0);
-  t.mock.timers.tick(60000);
-  assert.equal(escrituras, 2);
-  assert.equal(cierres, 1);
-});

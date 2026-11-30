@@ -1,25 +1,23 @@
 const { vigente } = require('./politicasService');
 const fusion = require('./fusionSensoresService');
+// Convierte los identificadores recibidos por URL en filtros para la consulta SQL.
 function filtros(q) {
   const result = {};
   for (const k of ['sensorId', 'nodoId', 'sitioId']) {
     if (q[k] != null && q[k] !== '') {
-      const valor = q[k];
-      const n = Number(valor);
-      if (!['string', 'number'].includes(typeof valor)
-        || !/^\d+$/.test(String(valor)) || !Number.isSafeInteger(n) || n <= 0)
+      const n = Number(q[k]);
+      if (!Number.isSafeInteger(n) || n <= 0)
         throw Object.assign(Error('Filtro de fuente inválido.'), { status: 400 });
       result[k] = n;
     }
   }
   return result;
 }
+// Agrupa lecturas por intervalos y luego por hora; la política define la cobertura mínima.
+// La consulta separa las fuentes, los intervalos con datos y el promedio de cada hora.
 async function horas(pool, cantidad, q = {}, incluirHoraActual = false) {
-  const f = filtros(q);
-  if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 168) {
-    throw Object.assign(Error('El periodo debe estar entre 1 y 168 horas.'), { status: 400 });
-  }
-  const p = await vigente(pool);
+  const p = await vigente(pool),
+    f = filtros(q);
   const { rows } = await pool.query(
     `
  WITH fuentes AS (SELECT s.id AS sensor_id,s.nodo_id,n.sitio_id,s.origen,s.modelo,n.estado AS estado_nodo,v.id AS variable_id,serie.codigo,serie.unidad,
@@ -62,20 +60,25 @@ async function horas(pool, cantidad, q = {}, incluirHoraActual = false) {
   );
   return rows;
 }
+// Permite mostrar horas parciales, pero las marca para distinguirlas de las completas.
 async function seriesVisualizador(pool, cantidad, q = {}) {
-  return fusion.combinar((await horas(pool, cantidad, q, true)).map(r => ({
-    ...r,
-    valor: r.valor_observado ?? r.valor,
-    parcial: r.valor == null || r.hora_cerrada === false,
-  })));
+  return fusion.combinar(
+    (await horas(pool, cantidad, q, true)).map((r) => ({
+      ...r,
+      valor: r.valor_observado ?? r.valor,
+      parcial: r.valor == null || r.hora_cerrada === false,
+    })),
+  );
 }
+// Resume cada sensor y variable sin mezclar sus unidades ni rellenar horas sin datos.
 async function semanal(pool, q) {
   const rows = await seriesVisualizador(pool, 168, q),
     grupos = new Map();
   for (const r of rows) {
     if (r.valor == null) continue;
     const key = r.sensor_id + '/' + r.codigo;
-    if (!grupos.has(key)) grupos.set(key, { ...r, valores: [], horas_validas: 0, incluye_parciales: false });
+    if (!grupos.has(key))
+      grupos.set(key, { ...r, valores: [], horas_validas: 0, incluye_parciales: false });
     const grupo = grupos.get(key);
     grupo.valores.push(r.valor);
     if (!r.parcial) grupo.horas_validas++;
@@ -89,6 +92,7 @@ async function semanal(pool, q) {
     horas_con_datos: valores.length,
   }));
 }
+// Calcula el indicador de PM2.5 cuando hay cobertura suficiente y una lectura reciente.
 async function resumen(pool, calcular, q) {
   const p = await vigente(pool),
     rows = (await horas(pool, 24, q)).filter((r) => r.codigo === 'PM25'),
@@ -127,17 +131,25 @@ async function resumen(pool, calcular, q) {
         `SELECT l.medido_en,l.valor::float AS valor,u.simbolo AS unidad
          FROM lectura_original l JOIN variable v ON v.id=l.variable_id
          JOIN unidad u ON u.id=v.unidad_id
-         WHERE l.sensor_id=$1 AND l.calidad='valida' AND v.codigo='PM25' AND l.medido_en<=now()
+         WHERE l.sensor_id=$1 AND l.calidad='valida' AND v.codigo='PM25'
          ORDER BY l.medido_en DESC,l.id DESC LIMIT 1`,
         [fuente.sensor_id],
       )
     ).rows[0];
     datos.ultima_pm25 = ultima || null;
-    const muestrasPorHora = fuente.intervalo ? Math.ceil(3600 / fuente.intervalo * Number(p.completitud_min_pct) / 100) : null;
-    datos.motivo = `${datos.horas_validas} de ${datos.horas_requeridas} horas válidas requeridas en las últimas 24 horas cerradas. `
-      + (muestrasPorHora ? `Cada hora necesita al menos ${muestrasPorHora} intervalos con lecturas válidas de PM2.5.` : 'Configura el intervalo de muestreo de esta fuente.');
-    const antiguedad = ultima ? Date.now() - new Date(ultima.medido_en).getTime() : NaN;
-    if (fuente.valores.length >= datos.horas_requeridas && antiguedad >= 0 && antiguedad < 3600000) {
+    const muestrasPorHora = fuente.intervalo
+      ? Math.ceil(((3600 / fuente.intervalo) * Number(p.completitud_min_pct)) / 100)
+      : null;
+    datos.motivo =
+      `${datos.horas_validas} de ${datos.horas_requeridas} horas válidas requeridas en las últimas 24 horas cerradas. ` +
+      (muestrasPorHora
+        ? `Cada hora necesita al menos ${muestrasPorHora} intervalos con lecturas válidas de PM2.5.`
+        : 'Configura el intervalo de muestreo de esta fuente.');
+    if (
+      fuente.valores.length >= datos.horas_requeridas &&
+      ultima &&
+      Date.now() - new Date(ultima.medido_en) < 3600000
+    ) {
       const promedio = fuente.valores.reduce((a, b) => a + b, 0) / fuente.valores.length,
         r = calcular(promedio);
       Object.assign(datos, {
@@ -145,7 +157,8 @@ async function resumen(pool, calcular, q) {
         ica_estado: r.label,
         ica_color: r.color,
         pm25_promedio_24h: promedio,
-        motivo: 'Cobertura suficiente y recepción reciente. Índice de demostración calculado con las horas válidas.',
+        motivo:
+          'Cobertura suficiente y recepción reciente. Índice de demostración calculado con las horas válidas.',
       });
     } else if (fuente.valores.length >= datos.horas_requeridas) {
       datos.ica_estado = 'Datos desactualizados';

@@ -1,10 +1,6 @@
 // Limitador de intentos en memoria (sin dependencias externas).
 function crearLimitador({ ventanaMs, max, maxClaves = 20000 }) {
-  for (const [nombre, valor] of Object.entries({ ventanaMs, max, maxClaves })) {
-    if (!Number.isSafeInteger(valor) || valor <= 0) {
-      throw new RangeError(`${nombre} debe ser un entero positivo.`);
-    }
-  }
+  // Cada clave conserva su contador de intentos y la fecha de reinicio de la ventana.
   const mapa = new Map();
   const limpiar = () => {
     const ahora = Date.now();
@@ -12,10 +8,14 @@ function crearLimitador({ ventanaMs, max, maxClaves = 20000 }) {
   };
   setInterval(limpiar, 60000).unref();
 
+  // Un registro vencido se elimina para que la siguiente petición empiece desde cero.
   const vigente = (clave) => {
     const e = mapa.get(clave);
     if (!e) return null;
-    if (e.reinicio <= Date.now()) { mapa.delete(clave); return null; }
+    if (e.reinicio <= Date.now()) {
+      mapa.delete(clave);
+      return null;
+    }
     return e;
   };
   const respuesta = (e) => ({
@@ -25,20 +25,29 @@ function crearLimitador({ ventanaMs, max, maxClaves = 20000 }) {
 
   return {
     // Consulta sin contar un intento.
-    revisar(clave) { return respuesta(vigente(clave)); },
+    revisar(clave) {
+      return respuesta(vigente(clave));
+    },
     // Cuenta un intento y devuelve si aún está permitido.
     consumir(clave) {
       let e = vigente(clave);
       if (!e) {
+        // Primero libera registros vencidos antes de rechazar una clave nueva por capacidad.
         if (mapa.size >= maxClaves) limpiar();
-        if (mapa.size >= maxClaves) return { permitido: false, reintentarEn: Math.ceil(ventanaMs / 1000) };
+        if (mapa.size >= maxClaves)
+          return { permitido: false, reintentarEn: Math.ceil(ventanaMs / 1000) };
         e = { n: 0, reinicio: Date.now() + ventanaMs };
         mapa.set(clave, e);
       }
       e.n++;
-      return { permitido: e.n <= max, reintentarEn: Math.max(1, Math.ceil((e.reinicio - Date.now()) / 1000)) };
+      return {
+        permitido: e.n <= max,
+        reintentarEn: Math.max(1, Math.ceil((e.reinicio - Date.now()) / 1000)),
+      };
     },
-    reiniciar(clave) { mapa.delete(clave); },
+    reiniciar(clave) {
+      mapa.delete(clave);
+    },
   };
 }
 

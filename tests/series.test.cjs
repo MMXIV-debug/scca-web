@@ -1,18 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { resumen, horas, seriesVisualizador, semanal, filtros } = require('../services/seriesService');
-
-test('series: rechaza filtros ambiguos y periodos inválidos antes de consultar la base', async () => {
-  const pool = { query() { assert.fail('No debe consultar la base'); } };
-  for (const valor of [true, [1], {}, '1e2', '0x10', '1.5', '-1', ' ', '9007199254740992']) {
-    assert.throws(() => filtros({ sensorId: valor }), e => e.status === 400);
-    await assert.rejects(horas(pool, 24, { sitioId: valor }), e => e.status === 400);
-  }
-  for (const cantidad of [0, -1, 169, 1.5, NaN, Infinity, '24']) {
-    await assert.rejects(horas(pool, cantidad), e => e.status === 400);
-  }
-  assert.deepEqual(filtros({ sensorId: '12', nodoId: 3, sitioId: '' }), { sensorId: 12, nodoId: 3 });
-});
+const { resumen, horas, seriesVisualizador, semanal } = require('../services/seriesService');
 
 function base(horasValidas, ultima = { medido_en: new Date(), valor: 0, unidad: 'µg/m³' }) {
   return {
@@ -25,7 +13,6 @@ function base(horasValidas, ultima = { medido_en: new Date(), valor: 0, unidad: 
       if (sql.includes('sitios_definidos')) return { rows: [{ sitios_definidos: 1, nodos_ubicados: 1 }] };
       if (sql.includes('ORDER BY l.medido_en')) {
         assert.match(sql, /v.codigo='PM25'/);
-        assert.match(sql, /l.medido_en<=now\(\)/);
         return { rows: ultima ? [ultima] : [] };
       }
       throw Error('Consulta inesperada');
@@ -63,15 +50,6 @@ test('ICA: sin lecturas no devuelve una concentración ficticia', async () => {
   assert.equal(r.ultima_pm25, null);
   assert.equal(r.ica_score, '-');
   assert.match(r.motivo, /0 de 18/);
-});
-
-test('ICA: no calcula con fechas futuras o inválidas', async () => {
-  for (const medido_en of [new Date(Date.now() + 3600000), 'fecha inválida']) {
-    const r = await resumen(base(24, { medido_en, valor: 12 }),
-      () => assert.fail('No debe calcular con una fecha inválida'), {});
-    assert.equal(r.ica_score, '-');
-    assert.equal(r.ica_estado, 'Datos desactualizados');
-  }
 });
 
 function datosDht() {

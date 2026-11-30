@@ -1,60 +1,115 @@
-const fisico = r => r.origen === 'real' && ['DHT11', 'BME680'].includes(r.modelo?.trim().toUpperCase())
-  && ['TEMP', 'HUM'].includes(r.codigo);
+// Solo se fusionan temperatura y humedad de los perfiles físicos DHT11 y BME680.
+const fisico = (r) =>
+  r.origen === 'real' &&
+  ['DHT11', 'BME680'].includes(r.modelo?.trim().toUpperCase()) &&
+  ['TEMP', 'HUM'].includes(r.codigo);
 
 function combinar(filas, { actual = false, ahora = Date.now() } = {}) {
-  const grupos = new Map(), otras = [];
+  // Separa las fuentes por sitio, variable y hora; las demás mediciones se conservan.
+  const grupos = new Map(),
+    otras = [];
   for (const r of filas) {
-    if (!fisico(r)) { otras.push(r); continue; }
+    if (!fisico(r)) {
+      otras.push(r);
+      continue;
+    }
     const key = `${r.sitio_id}/${r.codigo}/${actual ? '' : new Date(r.hora).toISOString()}`;
     if (!grupos.has(key)) grupos.set(key, []);
     grupos.get(key).push(r);
   }
   for (const fuentes of grupos.values()) {
     const base = fuentes[0];
-    const candidatas = fuentes.filter(r => {
-      const fecha = new Date(r.ultima_fecha).getTime();
-      const vigente = !actual && r.hora_cerrada !== false
-        || Number.isFinite(fecha) && fecha <= ahora && ahora - fecha <= Math.max(1800, 3 * Number(r.intervalo || 60)) * 1000;
-      return r.sitio_id != null && r.valor != null && Number.isFinite(Number(r.valor))
-        && r.unidad === (r.codigo === 'TEMP' ? '°C' : '%')
-        && (r.codigo === 'HUM' ? Number(r.valor) >= 0 && Number(r.valor) <= 100
-          : Number(r.valor) >= (r.modelo.trim().toUpperCase() === 'DHT11' ? 0 : -40)
-            && Number(r.valor) <= (r.modelo.trim().toUpperCase() === 'DHT11' ? 50 : 85))
-        && r.ml_utilizable === true && vigente && (actual || Number(r.cobertura) > 0);
-    }).sort((a, b) => Number(b.cobertura || 1) - Number(a.cobertura || 1)
-      || new Date(b.ultima_fecha) - new Date(a.ultima_fecha) || a.sensor_id - b.sensor_id);
+    const candidatas = fuentes
+      .filter((r) => {
+        const fecha = new Date(r.ultima_fecha).getTime();
+        const vigente =
+          (!actual && r.hora_cerrada !== false) ||
+          (Number.isFinite(fecha) &&
+            fecha <= ahora &&
+            ahora - fecha <= Math.max(1800, 3 * Number(r.intervalo || 60)) * 1000);
+        return (
+          r.sitio_id != null &&
+          r.valor != null &&
+          Number.isFinite(Number(r.valor)) &&
+          r.unidad === (r.codigo === 'TEMP' ? '°C' : '%') &&
+          (r.codigo === 'HUM'
+            ? Number(r.valor) >= 0 && Number(r.valor) <= 100
+            : Number(r.valor) >= (r.modelo.trim().toUpperCase() === 'DHT11' ? 0 : -40) &&
+              Number(r.valor) <= (r.modelo.trim().toUpperCase() === 'DHT11' ? 50 : 85)) &&
+          r.ml_utilizable === true &&
+          vigente &&
+          (actual || Number(r.cobertura) > 0)
+        );
+      })
+      .sort(
+        (a, b) =>
+          Number(b.cobertura || 1) - Number(a.cobertura || 1) ||
+          new Date(b.ultima_fecha) - new Date(a.ultima_fecha) ||
+          a.sensor_id - b.sensor_id,
+      );
     // Una fuente del mismo perfil puede compartir nodo con la mejor del otro perfil.
     // Buscar primero un par completo entre nodos, antes de activar el respaldo.
     let elegidas = candidatas.slice(0, 1);
     for (const primera of candidatas) {
-      const segunda = candidatas.find(r => r.nodo_id !== primera.nodo_id
-        && r.modelo.trim().toUpperCase() !== primera.modelo.trim().toUpperCase());
+      const segunda = candidatas.find(
+        (r) =>
+          r.nodo_id !== primera.nodo_id &&
+          r.modelo.trim().toUpperCase() !== primera.modelo.trim().toUpperCase(),
+      );
       if (segunda) {
         elegidas = [primera, segunda];
         break;
       }
     }
-    const pesos = elegidas.map(r => actual ? 1 : Math.min(1, Number(r.cobertura)));
+    // En tiempo real las fuentes pesan igual; en las series horarias pesa su cobertura.
+    const pesos = elegidas.map((r) => (actual ? 1 : Math.min(1, Number(r.cobertura))));
     const total = pesos.reduce((a, b) => a + b, 0);
-    const valor = total ? elegidas.reduce((s, r, i) => s + Number(r.valor) * pesos[i] / total, 0) : null;
-    const componentes = elegidas.map((r, i) => ({ sensor_id: r.sensor_id, nodo_id: r.nodo_id,
-      modelo: r.modelo, porcentaje: Math.round(pesos[i] / total * 10000) / 100,
-      valor: Number(r.valor), fecha: r.ultima_fecha }));
-    otras.push({ sitio_id: base.sitio_id, sensor_id: `fusion:${base.sitio_id}`, nodo_id: null,
-      codigo: base.codigo, parametro: base.codigo === 'TEMP' ? 'Temperatura' : 'Humedad relativa',
-      unidad: base.unidad, origen: 'real', modelo: 'DHT11/BME680', fusion: true,
-      hora: base.hora, hora_cerrada: base.hora_cerrada,
+    const valor = total
+      ? elegidas.reduce((s, r, i) => s + (Number(r.valor) * pesos[i]) / total, 0)
+      : null;
+    const componentes = elegidas.map((r, i) => ({
+      sensor_id: r.sensor_id,
+      nodo_id: r.nodo_id,
+      modelo: r.modelo,
+      porcentaje: Math.round((pesos[i] / total) * 10000) / 100,
+      valor: Number(r.valor),
+      fecha: r.ultima_fecha,
+    }));
+    otras.push({
+      sitio_id: base.sitio_id,
+      sensor_id: `fusion:${base.sitio_id}`,
+      nodo_id: null,
+      codigo: base.codigo,
+      parametro: base.codigo === 'TEMP' ? 'Temperatura' : 'Humedad relativa',
+      unidad: base.unidad,
+      origen: 'real',
+      modelo: 'DHT11/BME680',
+      fusion: true,
+      hora: base.hora,
+      hora_cerrada: base.hora_cerrada,
       valor: valor == null ? null : Math.round(valor * 100) / 100,
       ultima_medicion: valor == null ? null : Math.round(valor * 100) / 100,
-      ultima_fecha: elegidas.length ? new Date(Math.max(...elegidas.map(r => +new Date(r.ultima_fecha)))).toISOString() : null,
-      cobertura: total ? elegidas.reduce((s, r, i) => s + Number(r.cobertura ?? 1) * pesos[i] / total, 0) : 0,
-      parcial: !elegidas.length || elegidas.some(r => r.parcial), componentes,
-      estado_fusion: elegidas.length === 2 ? 'ponderada' : elegidas.length === 1 ? 'respaldo' : 'sin_datos_validos',
-      calibracion_fisica_validada: false });
+      ultima_fecha: elegidas.length
+        ? new Date(Math.max(...elegidas.map((r) => +new Date(r.ultima_fecha)))).toISOString()
+        : null,
+      cobertura: total
+        ? elegidas.reduce((s, r, i) => s + (Number(r.cobertura ?? 1) * pesos[i]) / total, 0)
+        : 0,
+      parcial: !elegidas.length || elegidas.some((r) => r.parcial),
+      componentes,
+      estado_fusion:
+        elegidas.length === 2
+          ? 'ponderada'
+          : elegidas.length === 1
+            ? 'respaldo'
+            : 'sin_datos_validos',
+      calibracion_fisica_validada: false,
+    });
   }
   return otras;
 }
 
+// Recupera la última muestra evaluada de cada sensor antes de combinar las fuentes.
 async function mediciones(pool) {
   const { rows } = await pool.query(`
     SELECT s.id AS sensor_id,s.nodo_id,n.sitio_id,s.origen,upper(trim(s.modelo)) AS modelo,
