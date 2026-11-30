@@ -4,6 +4,7 @@
   window.iniciarControlInactividad = function iniciarControlInactividad(onCerrarSesion) {
     let timer = null;
     let cerrado = false;
+    let ultimaActividad = Date.now();
     const eventos = ['pointerdown', 'keydown', 'mousemove', 'scroll', 'touchstart'];
 
     const cerrarPorInactividad = () => {
@@ -41,6 +42,12 @@
     };
     const reiniciar = () => {
       if (cerrado) return;
+      const ahora = Date.now();
+      if (ahora - ultimaActividad >= INACTIVIDAD_MS) {
+        cerrarPorInactividad();
+        return;
+      }
+      ultimaActividad = ahora;
       clearTimeout(timer);
       timer = setTimeout(cerrarPorInactividad, INACTIVIDAD_MS);
       avisarServidor();

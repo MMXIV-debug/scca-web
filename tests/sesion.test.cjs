@@ -51,3 +51,25 @@ test('sesión: el vencimiento libera los eventos y cierra una sola vez', () => {
   assert.equal(n.local.has('token'), false);
   assert.equal(n.solicitudes.filter(u => u === '/api/logout').length, 1);
 });
+
+test('sesión: la actividad no revive una sesión vencida durante la suspensión', () => {
+  const n = navegador();
+  let cierres = 0;
+  n.window.iniciarControlInactividad(() => cierres++);
+  n.avanzar(15 * 60 * 1000);
+  n.emitir('pointerdown');
+  assert.equal(cierres, 1);
+  assert.equal(n.local.has('token'), false);
+  assert.equal(n.timers.size, 0);
+});
+
+test('sesión: la actividad dentro del plazo renueva la espera', () => {
+  const n = navegador();
+  n.window.iniciarControlInactividad(() => assert.fail('La sesión sigue activa'));
+  for (let i = 0; i < 3; i++) {
+    n.avanzar(10 * 60 * 1000);
+    n.emitir('keydown');
+    assert.equal(n.timers.size, 1);
+    assert.equal(n.local.has('token'), true);
+  }
+});
