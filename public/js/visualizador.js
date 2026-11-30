@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
-  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const token = localStorage.getItem('token');
-  
+
   if (!token) {
     window.location.href = '/';
     return;
@@ -9,7 +9,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const salir = () => {
     const t = localStorage.getItem('token');
-    if (t) fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t }, keepalive: true }).catch(() => {});
+    if (t) fetch('/api/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + t }, keepalive: true }).catch(() => { });
     localStorage.removeItem('token');
     window.location.href = '/';
   };
@@ -71,63 +71,63 @@ document.addEventListener('DOMContentLoaded', async () => {
   const H = { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' };
 
   async function cargarResumen() {
-      try {
-        const r = await fetch('/api/visualizador/resumen', { headers: H });
-        if (!r.ok) return;
-        const datos = await r.json();
+    try {
+      const r = await fetch('/api/visualizador/resumen', { headers: H });
+      if (!r.ok) return;
+      const datos = await r.json();
 
-        document.getElementById('kpi-sitios-definidos').textContent = datos.sitios_definidos;
-        document.getElementById('kpi-nodos-ubicados').textContent = datos.nodos_ubicados;
-        
-        const kpiIca = document.getElementById('kpi-mediciones-ica');
-        // Indicador de demostración sobre horas completas, con procedencia explícita.
-        if (datos.ica_score !== '-') {
-          kpiIca.innerHTML = `
+      document.getElementById('kpi-sitios-definidos').textContent = datos.sitios_definidos;
+      document.getElementById('kpi-nodos-ubicados').textContent = datos.nodos_ubicados;
+
+      const kpiIca = document.getElementById('kpi-mediciones-ica');
+      // Indicador de demostración sobre horas completas, con procedencia explícita.
+      if (datos.ica_score !== '-') {
+        kpiIca.innerHTML = `
             <div class="d-flex align-items-center gap-2">
               <span class="fs-4 fw-bold">${datos.ica_score} AQI</span>
               <span class="badge bg-${datos.ica_color} p-2" style="font-size: 0.95em;">${datos.ica_estado}</span>
             </div>
           `;
-        } else {
-          kpiIca.innerHTML = `<span class="badge bg-secondary p-2">${esc(datos.ica_estado)}</span>`;
-        }
-        const detalle=document.createElement('small');detalle.className='d-block text-secondary mt-1';detalle.textContent=`PM2.5 · últimas 24 horas completas · ${datos.horas_validas}/24 horas válidas`+(datos.fuente?` · nodo ${datos.fuente.nodo_id}, sensor ${datos.fuente.sensor_id}, ${datos.fuente.origen}`:'')+' · sin calibración física validada';kpiIca.append(detalle);
-        if (datos.ultima_pm25) {
-          const lectura = document.createElement('div');
-          lectura.className = 'fs-6 mt-2';
-          lectura.textContent = `Última concentración PM2.5: ${Number(datos.ultima_pm25.valor).toLocaleString('es-BO')} ${datos.ultima_pm25.unidad}. `
-            + new Date(datos.ultima_pm25.medido_en).toLocaleString('es-BO', { timeZone: 'America/La_Paz' }) + ' (Bolivia).';
-          kpiIca.append(lectura);
-        }
-        if (datos.motivo) {
-          const motivo = document.createElement('small');
-          motivo.className = 'd-block text-secondary mt-1';
-          motivo.textContent = datos.motivo;
-          kpiIca.append(motivo);
-        }
-
-      } catch (e) {
-        console.error(e);
+      } else {
+        kpiIca.innerHTML = `<span class="badge bg-secondary p-2">${esc(datos.ica_estado)}</span>`;
       }
+      const detalle = document.createElement('small'); detalle.className = 'd-block text-secondary mt-1'; detalle.textContent = `PM2.5 · últimas 24 horas completas · ${datos.horas_validas}/24 horas válidas` + (datos.fuente ? ` · nodo ${datos.fuente.nodo_id}, sensor ${datos.fuente.sensor_id}, ${datos.fuente.origen}` : '') + ' · sin calibración física validada'; kpiIca.append(detalle);
+      if (datos.ultima_pm25) {
+        const lectura = document.createElement('div');
+        lectura.className = 'fs-6 mt-2';
+        lectura.textContent = `Última concentración PM2.5: ${Number(datos.ultima_pm25.valor).toLocaleString('es-BO')} ${datos.ultima_pm25.unidad}. `
+          + new Date(datos.ultima_pm25.medido_en).toLocaleString('es-BO', { timeZone: 'America/La_Paz' }) + ' (Bolivia).';
+        kpiIca.append(lectura);
+      }
+      if (datos.motivo) {
+        const motivo = document.createElement('small');
+        motivo.className = 'd-block text-secondary mt-1';
+        motivo.textContent = datos.motivo;
+        kpiIca.append(motivo);
+      }
+
+    } catch (e) {
+      console.error(e);
     }
+  }
 
   async function cargarSitios() {
     try {
       const r = await fetch('/api/admin/sitios-fuentes', { headers: H });
       if (!r.ok) return;
       const datos = await r.json();
-      
+
       const badge = document.getElementById('badge-sitios');
       if (badge) {
         const nodos = new Set(datos.map(fila => fila.nodo).filter(Boolean));
         badge.textContent = nodos.size === 1 ? '1 nodo ubicado' : `${nodos.size} nodos ubicados`;
       }
-      
-      const tb = document.getElementById('filas-sitios'); 
-      if(!tb) return;
-      
+
+      const tb = document.getElementById('filas-sitios');
+      if (!tb) return;
+
       tb.innerHTML = '';
-      if(datos.length === 0) {
+      if (datos.length === 0) {
         tb.innerHTML = '<tr><td colspan="5" class="text-center">No hay nodos definidos todavía.</td></tr>';
         return;
       }
@@ -156,20 +156,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       const r = await fetch('/api/visualizador/parametros', { headers: H });
       if (!r.ok) return;
       const datos = await r.json();
-      
+
       const tb = document.getElementById('filas-parametros');
-      if(!tb) return;
+      if (!tb) return;
 
       tb.innerHTML = '';
-      const filtrados = datos.filter(d =>
-        (!filtroSitio || String(d.sitio_id || '') === filtroSitio) &&
-        (!filtroVariable || d.codigo === filtroVariable)
-      );
-      if (!filtrados.length) {
-        tb.innerHTML = '<tr><td colspan="5" class="text-center text-secondary py-3">Sin datos para los filtros seleccionados.</td></tr>';
+      if (!datos.length) {
+        tb.innerHTML = '<tr><td colspan="5" class="text-center text-secondary py-3">Sin datos registrados.</td></tr>';
         return;
       }
-      filtrados.forEach(d => {
+      datos.forEach(d => {
         const valor = d.ultima_medicion != null ? parseFloat(d.ultima_medicion).toFixed(2) : 'Sin datos';
         const calidad = d.ultima_medicion != null ? (d.calidad || 'valida') : 'sin_datos';
         const badgeCalidad = calidad === 'valida' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary';
@@ -190,35 +186,32 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---------- Gráficos (Chart.js) y media semanal ----------
   let horasGrafico = 168;
   const panelGraficos = crearGraficosMonitoreo(H);
-  const cargarGraficos = () => panelGraficos.cargar(horasGrafico, filtroSitio ? { sitioId: filtroSitio } : {});
-  const formatoHora = panelGraficos.formatoHora;
+  const cargarGraficos = () => panelGraficos.cargar(horasGrafico);
 
   const FILAS_SEMANAL = [
-    { codigo: 'PM1',  nombre: 'PM1',               unidad: 'µg/m³' },
-    { codigo: 'PM25', nombre: 'PM2.5',             unidad: 'µg/m³' },
-    { codigo: 'PM10', nombre: 'PM10',              unidad: 'µg/m³' },
-    { codigo: 'TEMP', nombre: 'Temperatura',       unidad: '°C' },
-    { codigo: 'HUM',  nombre: 'Humedad relativa',  unidad: '%' },
-    { codigo: 'CO',   nombre: 'CO',                unidad: 'µg/m³' },
+    { codigo: 'PM1', nombre: 'PM1', unidad: 'µg/m³' },
+    { codigo: 'PM25', nombre: 'PM2.5', unidad: 'µg/m³' },
+    { codigo: 'PM10', nombre: 'PM10', unidad: 'µg/m³' },
+    { codigo: 'TEMP', nombre: 'Temperatura', unidad: '°C' },
+    { codigo: 'HUM', nombre: 'Humedad relativa', unidad: '%' },
+    { codigo: 'CO', nombre: 'CO', unidad: 'µg/m³' },
     { codigo: 'PRES', nombre: 'Presión atmosférica', unidad: 'hPa' },
     { codigo: 'GAS', nombre: 'Resistencia de gas', unidad: 'Ω' },
     { codigo: 'ALT', nombre: 'Altitud aproximada', unidad: 'm' },
-    { codigo: 'VOC',  nombre: 'VOC',               unidad: '' }   // placeholder
+    { codigo: 'VOC', nombre: 'VOC', unidad: '' }   // placeholder
   ];
 
   async function cargarSemanal() {
     try {
-      const qs = filtroSitio ? `?sitioId=${encodeURIComponent(filtroSitio)}` : '';
-      const r = await fetch(`/api/visualizador/semanal${qs}`, { headers: H });
+      const r = await fetch('/api/visualizador/semanal', { headers: H });
       if (!r.ok) return;
       const datos = await r.json();
       const tb = document.getElementById('filas-semanal');
       if (!tb) return;
-      const filasVisibles = filtroVariable ? FILAS_SEMANAL.filter(f => f.codigo === filtroVariable) : FILAS_SEMANAL;
-      tb.innerHTML = filasVisibles.flatMap(f => {
-        const fuentes=datos.filter(d=>d.codigo===f.codigo);
+      tb.innerHTML = FILAS_SEMANAL.flatMap(f => {
+        const fuentes = datos.filter(d => d.codigo === f.codigo);
         if (!fuentes.length) return [`<tr><td class="fw-bold">${f.nombre}</td><td class="text-end text-muted" colspan="2">${f.codigo === 'VOC' ? 'Próximamente' : 'Sin cobertura suficiente'}</td></tr>`];
-        return fuentes.map(d=>`<tr>
+        return fuentes.map(d => `<tr>
           <td class="fw-bold">${f.nombre}<small class="d-block text-secondary">${d.fusion ? `Sitio ${d.sitio_id} · DHT11/BME680` : `Sensor ${d.sensor_id} · ${esc(d.origen)}`} · ${d.horas_con_datos ?? d.horas_validas} h con lecturas · ${d.horas_validas} h con cobertura suficiente${d.incluye_parciales ? ' · incluye datos parciales' : ''}</small></td>
           <td class="text-end">${d.promedio} <small class="text-secondary">${f.unidad}</small></td>
           <td class="text-end small text-secondary">${d.minimo.toFixed(1)} – ${d.maximo.toFixed(1)}</td>
@@ -295,11 +288,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       selectorClima.replaceChildren(...sitiosClima.map(s => new Option(s.nombre, String(s.sitio_id))));
       selectorClima.disabled = !sitiosClima.length;
       if (sitiosClima.some(s => String(s.sitio_id) === seleccion)) selectorClima.value = seleccion;
-      if (selSitio) {
-        const previoSitio = selSitio.value;
-        selSitio.replaceChildren(new Option('Todos los sitios', ''), ...sitiosClima.map(s => new Option(s.nombre, String(s.sitio_id))));
-        if (sitiosClima.some(s => String(s.sitio_id) === previoSitio)) selSitio.value = previoSitio;
-      }
       mostrarClima();
     } catch {
       const estado = document.getElementById('clima-estado');
@@ -320,22 +308,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     panelGraficos.redimensionar();
   });
 
-  async function cargarAlertas(){try{const r=await fetch('/api/visualizador/alertas',{headers:H});if(!r.ok)return;const datos=await r.json();let box=document.getElementById('avisos-alertas');if(!box){box=document.createElement('div');box.id='avisos-alertas';box.className='alert alert-warning';document.getElementById('seccion-resumen')?.prepend(box);}box.replaceChildren();box.hidden=!datos.items.length;for(const a of datos.items){const p=document.createElement('p');p.className='mb-1';p.textContent=`${a.tipo==='tecnica'?'Recepción de datos':'Umbral configurado'} · nodo ${a.nodo_id}: ${a.observacion}`;box.append(p);}}catch{}}
-
-  function aplicarFiltros() {
-    filtroSitio = selSitio?.value || '';
-    filtroVariable = selVariable?.value || '';
-    cargarParametros();
-    cargarGraficos();
-    cargarSemanal();
-  }
-  selSitio?.addEventListener('change', aplicarFiltros);
-  selVariable?.addEventListener('change', aplicarFiltros);
-  btnLimpiarFiltros?.addEventListener('click', () => {
-    if (selSitio) selSitio.value = '';
-    if (selVariable) selVariable.value = '';
-    aplicarFiltros();
-  });
+  async function cargarAlertas() { try { const r = await fetch('/api/visualizador/alertas', { headers: H }); if (!r.ok) return; const datos = await r.json(); let box = document.getElementById('avisos-alertas'); if (!box) { box = document.createElement('div'); box.id = 'avisos-alertas'; box.className = 'alert alert-warning'; document.getElementById('seccion-resumen')?.prepend(box); } box.replaceChildren(); box.hidden = !datos.items.length; for (const a of datos.items) { const p = document.createElement('p'); p.className = 'mb-1'; p.textContent = `${a.tipo === 'tecnica' ? 'Recepción de datos' : 'Umbral configurado'} · nodo ${a.nodo_id}: ${a.observacion}`; box.append(p); } } catch { } }
 
   try {
     const r = await fetch('/api/me', {
@@ -347,7 +320,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     const me = await r.json();
-    
+
     if (me.rol === 'Administrador') {
       window.location.href = '/dashboard.html';
       return;
@@ -361,9 +334,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     document.getElementById('nombre-usuario').textContent = me.nombre;
-    
+
     configurarNavegacion();
-    
+
     // Cargar todos los datos
     cargarResumen();
     cargarSitios();

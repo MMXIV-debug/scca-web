@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,51 +11,67 @@
   <link rel="stylesheet" href="css/styles.css">
   <script src="js/theme.js"></script>
 </head>
+
 <body class="dashboard-body visualizador-body">
-  
+
   <!-- Encabezado visible durante el desplazamiento -->
   <header class="header-scca py-2 px-3 px-md-4">
     <div class="container-fluid d-flex justify-content-between align-items-center p-0">
-    <span class="brand-text fs-5">AIRE | Calidad del aire</span>
-    <div class="header-actions d-flex align-items-center gap-3">
+      <span class="brand-text fs-5">AIRE | Calidad del aire</span>
+      <div class="header-actions d-flex align-items-center gap-3">
 
         <!-- Botón mágico del Modo Oscuro -->
-        <button onclick="toggleDarkMode()" data-theme-toggle type="button" aria-label="Activar modo oscuro" aria-pressed="false" class="btn theme-toggle">
+        <button onclick="toggleDarkMode()" data-theme-toggle type="button" aria-label="Activar modo oscuro"
+          aria-pressed="false" class="btn theme-toggle">
           <i class="bi bi-moon-stars"></i>
         </button>
 
-      <span class="badge bg-info text-dark border">Visualizador</span>
-      <button id="btn-salir" class="btn-salir" type="button">Cerrar sesión</button>
-    </div>
+        <span class="badge bg-info text-dark border">Visualizador</span>
+        <button id="btn-salir" class="btn-salir" type="button">Cerrar sesión</button>
+      </div>
     </div>
   </header>
 
   <div class="admin-layout">
     <aside class="sidebar-scca p-3">
       <nav class="nav flex-column" aria-label="Navegación principal">
-        <a class="sidebar-link active" href="#seccion-resumen" aria-current="location"><i class="bi bi-grid-1x2 me-2"></i>Consultar monitoreo ambiental</a>
+        <a class="sidebar-link active" href="#seccion-resumen" aria-current="location"><i
+            class="bi bi-grid-1x2 me-2"></i>Consultar monitoreo ambiental</a>
         <div class="sidebar-subnav" aria-label="Subsecciones de Consultar monitoreo ambiental">
-        <a class="sidebar-link sidebar-sublink" href="#seccion-sitios"><i class="bi bi-geo-alt me-2"></i>Sitios y fuentes</a>
-        <a class="sidebar-link sidebar-sublink" href="#seccion-parametros"><i class="bi bi-list-check me-2"></i>Parámetros</a>
+          <a class="sidebar-link sidebar-sublink" href="#seccion-sitios"><i class="bi bi-geo-alt me-2"></i>Sitios y
+            fuentes</a>
+          <a class="sidebar-link sidebar-sublink" href="#seccion-parametros"><i
+              class="bi bi-list-check me-2"></i>Parámetros</a>
         </div>
       </nav>
-      <div class="mt-5 p-2 border-top"><span class="badge bg-secondary-subtle text-dark">PROTOTIPO SCCA</span><p class="small text-secondary mt-2">Panel de consulta.</p></div>
+      <div class="mt-5 p-2 border-top"><span class="badge bg-secondary-subtle text-dark">PROTOTIPO SCCA</span>
+        <p class="small text-secondary mt-2">Panel de consulta.</p>
+      </div>
     </aside>
-    
+
     <main class="dashboard-content flex-grow-1 p-3 p-md-4" tabindex="0" aria-label="Contenido del visualizador">
-      
+
       <section id="seccion-resumen" class="mb-4" tabindex="-1">
         <h1 class="h4 titulo-scca">Resumen del monitoreo</h1>
         <p>Bienvenido, <span id="nombre-usuario"></span>.</p>
-        
+
         <div class="resumen-metricas">
           <div class="resumen-contadores">
-            <div class="metric-box"><div class="metric-title">Sitios definidos</div><div class="metric-value" id="kpi-sitios-definidos">0</div></div>
-            <div class="metric-box"><div class="metric-title">Nodos ubicados</div><div class="metric-value" id="kpi-nodos-ubicados">0</div></div>
+            <div class="metric-box">
+              <div class="metric-title">Sitios definidos</div>
+              <div class="metric-value" id="kpi-sitios-definidos">0</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-title">Nodos ubicados</div>
+              <div class="metric-value" id="kpi-nodos-ubicados">0</div>
+            </div>
           </div>
-          <div class="metric-box"><div class="metric-title">Calidad del Aire (ICA)</div><div class="metric-value" id="kpi-mediciones-ica">Sin datos</div></div>
+          <div class="metric-box">
+            <div class="metric-title">Calidad del Aire (ICA)</div>
+            <div class="metric-value" id="kpi-mediciones-ica">Sin datos</div>
+          </div>
         </div>
-        
+
         <p class="small text-secondary mt-3">Resumen en tiempo real del monitoreo y estado de los sitios.</p>
 
         <!-- Filtros de consulta (RF-10) -->
@@ -82,7 +99,8 @@
               </select>
             </div>
             <div class="col-12 col-md-4 text-md-end">
-              <button id="btn-limpiar-filtros" type="button" class="btn btn-outline-secondary btn-sm">Limpiar filtros</button>
+              <button id="btn-limpiar-filtros" type="button" class="btn btn-outline-secondary btn-sm">Limpiar
+                filtros</button>
             </div>
           </div>
         </div>
@@ -118,25 +136,43 @@
                       <span class="badge bg-secondary voc-placeholder">VOC: próximamente</span>
                     </div>
                   </div>
-                  <div class="carousel-item"><div class="small fw-bold text-center mb-1">Presión atmosférica (hPa)</div><div class="grafico-alto"><canvas id="grafico-pres"></canvas></div></div>
-                  <div class="carousel-item"><div class="small fw-bold text-center mb-1">Resistencia de gas (Ω)</div><div class="grafico-alto"><canvas id="grafico-gas"></canvas></div></div>
-                  <div class="carousel-item"><div class="small fw-bold text-center mb-1">Altitud aproximada (m)</div><div class="grafico-alto"><canvas id="grafico-alt"></canvas></div></div>
+                  <div class="carousel-item">
+                    <div class="small fw-bold text-center mb-1">Presión atmosférica (hPa)</div>
+                    <div class="grafico-alto"><canvas id="grafico-pres"></canvas></div>
+                  </div>
+                  <div class="carousel-item">
+                    <div class="small fw-bold text-center mb-1">Resistencia de gas (Ω)</div>
+                    <div class="grafico-alto"><canvas id="grafico-gas"></canvas></div>
+                  </div>
+                  <div class="carousel-item">
+                    <div class="small fw-bold text-center mb-1">Altitud aproximada (m)</div>
+                    <div class="grafico-alto"><canvas id="grafico-alt"></canvas></div>
+                  </div>
                 </div>
 
-                <p class="small text-secondary mt-2 mb-0">Medias por hora de las lecturas recibidas. Los triángulos indican datos parciales; la hora en curso se actualiza al recibir muestras.</p>
+                <p class="small text-secondary mt-2 mb-0">Medias por hora de las lecturas recibidas. Los triángulos
+                  indican datos parciales; la hora en curso se actualiza al recibir muestras.</p>
                 <div class="grafico-navegacion" role="group" aria-label="Cambiar gráfico">
-                  <button class="btn btn-outline-secondary grafico-nav-boton" type="button" data-bs-target="#carrusel-graficos" data-bs-slide="prev" aria-label="Gráfico anterior">
+                  <button class="btn btn-outline-secondary grafico-nav-boton" type="button"
+                    data-bs-target="#carrusel-graficos" data-bs-slide="prev" aria-label="Gráfico anterior">
                     <i class="bi bi-chevron-left" aria-hidden="true"></i>
                   </button>
                   <div class="carousel-indicators position-static m-0">
-                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Material particulado"></button>
-                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="1" aria-label="Temperatura y humedad"></button>
-                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="2" aria-label="Gases"></button>
-                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="3" aria-label="Presión atmosférica"></button>
-                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="4" aria-label="Resistencia de gas"></button>
-                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="5" aria-label="Altitud aproximada"></button>
+                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="0" class="active"
+                      aria-current="true" aria-label="Material particulado"></button>
+                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="1"
+                      aria-label="Temperatura y humedad"></button>
+                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="2"
+                      aria-label="Gases"></button>
+                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="3"
+                      aria-label="Presión atmosférica"></button>
+                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="4"
+                      aria-label="Resistencia de gas"></button>
+                    <button type="button" data-bs-target="#carrusel-graficos" data-bs-slide-to="5"
+                      aria-label="Altitud aproximada"></button>
                   </div>
-                  <button class="btn btn-outline-secondary grafico-nav-boton" type="button" data-bs-target="#carrusel-graficos" data-bs-slide="next" aria-label="Gráfico siguiente">
+                  <button class="btn btn-outline-secondary grafico-nav-boton" type="button"
+                    data-bs-target="#carrusel-graficos" data-bs-slide="next" aria-label="Gráfico siguiente">
                     <i class="bi bi-chevron-right" aria-hidden="true"></i>
                   </button>
                 </div>
@@ -148,11 +184,20 @@
           <div class="col-12 col-xl-4">
             <div class="panel-box p-3 h-100">
               <h2 class="h6 fw-bold mb-1 titulo-scca"><i class="bi bi-calendar-week me-1"></i> Media semanal</h2>
-              <p class="small text-secondary mb-2">Media de las horas con lecturas en los últimos 7 días, incluida la hora en curso. No se rellenan los periodos sin datos.</p>
+              <p class="small text-secondary mb-2">Media de las horas con lecturas en los últimos 7 días, incluida la
+                hora en curso. No se rellenan los periodos sin datos.</p>
               <table class="table table-sm align-middle mb-0">
-                <thead><tr><th>Parámetro</th><th class="text-end">Media</th><th class="text-end">Mín – Máx</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Parámetro</th>
+                    <th class="text-end">Media</th>
+                    <th class="text-end">Mín – Máx</th>
+                  </tr>
+                </thead>
                 <tbody id="filas-semanal">
-                  <tr><td colspan="3" class="text-center text-secondary py-3">Cargando...</td></tr>
+                  <tr>
+                    <td colspan="3" class="text-center text-secondary py-3">Cargando...</td>
+                  </tr>
                 </tbody>
               </table>
             </div>
@@ -168,34 +213,51 @@
             </div>
             <div>
               <label for="clima-sitio" class="form-label small mb-1">Ubicación</label>
-              <select id="clima-sitio" class="form-select form-select-sm" disabled><option>Cargando sitios…</option></select>
+              <select id="clima-sitio" class="form-select form-select-sm" disabled>
+                <option>Cargando sitios…</option>
+              </select>
             </div>
           </div>
           <div id="clima-actual" class="clima-actual" hidden></div>
           <div class="clima-barra">
             <p id="clima-periodo" class="small fw-semibold mb-0">Próximas 24 horas</p>
             <div class="btn-group btn-group-sm" role="group" aria-label="Vista del pronóstico">
-              <button type="button" class="btn btn-outline-secondary active" data-clima-vista="hora" aria-pressed="true">Por hora</button>
-              <button type="button" class="btn btn-outline-secondary" data-clima-vista="dia" aria-pressed="false">Por día</button>
+              <button type="button" class="btn btn-outline-secondary active" data-clima-vista="hora"
+                aria-pressed="true">Por hora</button>
+              <button type="button" class="btn btn-outline-secondary" data-clima-vista="dia" aria-pressed="false">Por
+                día</button>
             </div>
           </div>
           <div class="table-responsive clima-tabla" tabindex="0" aria-label="Detalle del pronóstico">
             <table class="table align-middle mb-0">
-              <thead id="clima-columnas"><tr><th scope="col">Hora</th><th scope="col">Temperatura</th><th scope="col">Clima</th><th scope="col">Lluvia</th></tr></thead>
-              <tbody id="filas-clima"><tr><td colspan="4" class="text-secondary">Esperando datos de la API…</td></tr></tbody>
+              <thead id="clima-columnas">
+                <tr>
+                  <th scope="col">Hora</th>
+                  <th scope="col">Temperatura</th>
+                  <th scope="col">Clima</th>
+                  <th scope="col">Lluvia</th>
+                </tr>
+              </thead>
+              <tbody id="filas-clima">
+                <tr>
+                  <td colspan="4" class="text-secondary">Esperando datos de la API…</td>
+                </tr>
+              </tbody>
             </table>
           </div>
           <div class="clima-pie">
             <p id="clima-estado" class="small text-secondary mb-0" role="status">Consultando el pronóstico…</p>
-            <small class="text-secondary">Hora de Bolivia · Datos de <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a></small>
+            <small class="text-secondary">Hora de Bolivia · Datos de <a href="https://open-meteo.com/" target="_blank"
+                rel="noopener noreferrer">Open-Meteo</a></small>
           </div>
         </section>
       </section>
-      
+
       <!-- SECCIÓN: Sitios y fuentes -->
       <section id="seccion-sitios" class="panel-box p-3 p-md-4 mb-4" tabindex="-1" aria-labelledby="titulo-sitios">
         <div class="d-flex justify-content-between align-items-center mb-2">
-          <h3 id="titulo-sitios" class="h5 fw-bold mb-0 titulo-scca"><i class="bi bi-geo-alt me-1"></i> Sitios y fuentes</h3>
+          <h3 id="titulo-sitios" class="h5 fw-bold mb-0 titulo-scca"><i class="bi bi-geo-alt me-1"></i> Sitios y fuentes
+          </h3>
           <span class="badge bg-secondary" id="badge-sitios">0 nodos ubicados</span>
         </div>
         <p class="text-secondary small mb-3">Ubicaciones de los nodos y fuentes de medición asociadas a cada sitio.</p>
@@ -211,7 +273,9 @@
               </tr>
             </thead>
             <tbody id="filas-sitios">
-              <tr><td colspan="5" class="text-center text-secondary py-4">Cargando nodos y ubicaciones...</td></tr>
+              <tr>
+                <td colspan="5" class="text-center text-secondary py-4">Cargando nodos y ubicaciones...</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -221,7 +285,8 @@
       <section id="seccion-parametros" class="panel-box p-3 p-md-4 mb-4" tabindex="-1">
         <div class="mb-3">
           <h2 class="h5 fw-bold mb-1 titulo-scca">Parámetros previstos</h2>
-          <p class="small text-secondary mb-0">Alcance del piloto y últimas mediciones capturadas. Los valores ausentes se muestran como «Sin datos».</p>
+          <p class="small text-secondary mb-0">Alcance del piloto y últimas mediciones capturadas. Los valores ausentes
+            se muestran como «Sin datos».</p>
         </div>
         <div class="table-responsive">
           <table class="table table-scca align-middle">
@@ -235,7 +300,9 @@
               </tr>
             </thead>
             <tbody id="filas-parametros">
-              <tr><td colspan="5" class="text-center text-secondary py-4">Cargando parámetros...</td></tr>
+              <tr>
+                <td colspan="5" class="text-center text-secondary py-4">Cargando parámetros...</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -243,7 +310,7 @@
 
     </main>
   </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 
   <script src="js/sesion-inactividad.js"></script>
@@ -251,4 +318,5 @@
   <script src="js/graficos-monitoreo.js"></script>
   <script src="js/visualizador.js"></script>
 </body>
+
 </html>

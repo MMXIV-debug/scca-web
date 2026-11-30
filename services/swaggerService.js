@@ -71,13 +71,17 @@ function completarSwagger(documento) {
       tags: [tag], summary, security: [{ bearerAuth: [] }],
       description: direccion.includes('/admin/') ? 'Requiere una sesión de Administrador.' : 'Requiere una sesión autenticada.',
       parameters: [...direccion.matchAll(/\{([^}]+)\}/g)].map(m => ({ name: m[1], in: 'path', required: true, schema: { type: 'integer', minimum: 1 } })),
-      responses: { 200: { description: 'Operación completada' }, 400: { description: 'Parámetros inválidos' },
-        401: { description: 'Sesión requerida' }, 403: { description: 'Permisos insuficientes' }, 503: { description: 'Servicio no disponible' } },
+      responses: {
+        200: { description: 'Operación completada' }, 400: { description: 'Parámetros inválidos' },
+        401: { description: 'Sesión requerida' }, 403: { description: 'Permisos insuficientes' }, 503: { description: 'Servicio no disponible' }
+      },
     };
   }
   const ejemplos = {
-    '/api/admin/ml/evaluar': { sensorId: 1, proposito: 'pronostico', variable: 'PM25', horizonteH: 1,
-      horaInicio: new Date(Math.floor(Date.now() / 3600000) * 3600000 - 3600000).toISOString(), guardarResultado: false },
+    '/api/admin/ml/evaluar': {
+      sensorId: 1, proposito: 'pronostico', variable: 'PM25', horizonteH: 1,
+      horaInicio: new Date(Math.floor(Date.now() / 3600000) * 3600000 - 3600000).toISOString(), guardarResultado: false
+    },
     '/api/admin/ml/revertir': { clave: 'CLAVE_DEL_MODELO_ACTIVO', motivo: 'Revisión del modelo en uso' },
     '/api/admin/usuarios/{id}/rol': { rol: 'Visualizador' },
     '/api/admin/usuarios/{id}/inhabilitar': { motivo: 'Solicitud de inhabilitación' },
@@ -88,9 +92,11 @@ function completarSwagger(documento) {
     const operacion = documento.paths[ruta].post || documento.paths[ruta].patch;
     operacion.requestBody ||= { required: true, content: { 'application/json': { schema: { type: 'object' }, example: ejemplo } } };
   }
-  const politica = { version_anterior: 1, motivo: 'Ajuste de la política de seguimiento', completitud_min_pct: 75,
+  const politica = {
+    version_anterior: 1, motivo: 'Ajuste de la política de seguimiento', completitud_min_pct: 75,
     colocacion_dias: 30, pares_minimos: 540, test_pct: 30, mejora_rmse_min_pct: 20, sin_datos_seg: 300,
-    configuracion: { factor_sin_datos: 2, intervalos_sensor: {}, alertas_ambientales: [], alertas_predictivas: [] } };
+    configuracion: { factor_sin_datos: 2, intervalos_sensor: {}, alertas_ambientales: [], alertas_predictivas: [] }
+  };
   for (const [ruta, metodo] of [['/api/admin/ml/politicas', 'post'], ['/api/admin/ml/politicas/{id}', 'put']]) {
     documento.paths[ruta][metodo].requestBody = { required: true, content: { 'application/json': { schema: { type: 'object' }, example: politica } } };
   }
@@ -129,14 +135,16 @@ function registrarSwagger(app, documento) {
       res.status(503).json({ error: `No se pudo cargar Swagger de ${nombre}. Inicia los servicios con node iniciar.js.` });
     }
   });
-  const opciones = { explorer: true, customSiteTitle: 'SCCA | APIs', swaggerOptions: {
-    validatorUrl: null,
-    urls: [
-      { name: 'Panel web · Node.js', url: '/api-docs/panel.json' },
-      { name: 'Recepción y evaluación · .NET', url: '/api-docs/dotnet.json' },
-      { name: 'Modelos ML · Python', url: '/api-docs/python.json' },
-    ],
-  } };
+  const opciones = {
+    explorer: true, customSiteTitle: 'SCCA | APIs', swaggerOptions: {
+      validatorUrl: null,
+      urls: [
+        { name: 'Panel web · Node.js', url: '/api-docs/panel.json' },
+        { name: 'Recepción y evaluación · .NET', url: '/api-docs/dotnet.json' },
+        { name: 'Modelos ML · Python', url: '/api-docs/python.json' },
+      ],
+    }
+  };
   app.use('/api-docs', swaggerUi.serveFiles(null, opciones), swaggerUi.setup(null, opciones));
 }
 
