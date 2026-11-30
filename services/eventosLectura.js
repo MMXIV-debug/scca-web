@@ -97,11 +97,13 @@ function suscribirPanel(req, res, eventos = lecturaEventos) {
   res.set({ 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache, no-transform',
     'Connection': 'keep-alive', 'X-Accel-Buffering': 'no' });
   res.flushHeaders();
-  const avisar = () => {
-    if (!res.write('data: {"tipo":"lecturas_actualizadas"}\n\n')) res.end();
+  const escribir = texto => {
+    if (res.destroyed || res.writableEnded) return;
+    if (!res.write(texto)) res.end();
   };
+  const avisar = () => escribir('data: {"tipo":"lecturas_actualizadas"}\n\n');
   eventosPanel.forEach(nombre => eventos.on(nombre, avisar));
-  const pulso = setInterval(() => res.write(': mantener conexion\n\n'), 15000);
+  const pulso = setInterval(() => escribir(': mantener conexion\n\n'), 15000);
   const renovar = setTimeout(() => res.end(), 60000);
   res.once('close', () => {
     clearInterval(pulso);
