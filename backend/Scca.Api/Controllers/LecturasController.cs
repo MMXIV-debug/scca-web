@@ -407,8 +407,8 @@ public sealed class LecturasController(
                 }
             }
 
-            // Actualizar última recepción del nodo.
-            await using (var updNodo = new NpgsqlCommand("UPDATE public.nodo SET ultima_recepcion = now() WHERE id = @nodo", connection, transaction))
+            // Actualizar última recepción del nodo y recuperarlo a 'activo' si estaba en 'sin_datos'.
+            await using (var updNodo = new NpgsqlCommand("UPDATE public.nodo SET ultima_recepcion = now(), estado = CASE WHEN estado = 'sin_datos' THEN 'activo' ELSE estado END WHERE id = @nodo", connection, transaction))
             {
                 updNodo.Parameters.AddWithValue("nodo", nodoId);
                 await updNodo.ExecuteNonQueryAsync(cancellationToken);
