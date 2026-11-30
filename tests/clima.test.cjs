@@ -11,6 +11,20 @@ function respuesta() {
   } };
 }
 
+test('clima: informa respuestas vacías y fechas fuera de rango', () => {
+  for (const valor of [null, undefined, 'texto']) {
+    assert.throws(() => normalizar(valor), /Respuesta meteorológica incompleta/);
+  }
+  for (const valor of [NaN, Infinity, 1e20]) {
+    assert.throws(() => normalizar(respuesta(), valor), /Fecha de consulta inválida/);
+    const r = respuesta();
+    r.current.time = valor;
+    assert.throws(() => normalizar(r), /Fecha meteorológica inválida/);
+  }
+  assert.throws(() => normalizarDiario({ time: [1e20], temperature_2m_min: [0],
+    temperature_2m_max: [10], weather_code: [0] }), /Fecha meteorológica inválida/);
+});
+
 test('clima: conserva ceros y separa condición actual de 24 horas futuras en UTC', () => {
   const datos = normalizar(respuesta());
   assert.equal(datos.length, 25);

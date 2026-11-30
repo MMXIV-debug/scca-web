@@ -16,18 +16,25 @@ function condicion(codigo, esDia = true) {
   return 'Condición desconocida';
 }
 
+function fechaMeteorologica(t) {
+  if (!Number.isFinite(t) || t <= 0 || !Number.isFinite(new Date(t * 1000).getTime())) {
+    throw new Error('Fecha meteorológica inválida');
+  }
+  return new Date(t * 1000).toISOString();
+}
+
 function normalizar(respuesta, desdeMs) {
+  if (!respuesta || typeof respuesta !== 'object') throw new Error('Respuesta meteorológica incompleta');
+  if (desdeMs !== undefined && (!Number.isFinite(desdeMs) || !Number.isFinite(new Date(desdeMs).getTime()))) {
+    throw new Error('Fecha de consulta inválida');
+  }
   const { current: actual, hourly: horas } = respuesta;
-  const fecha = t => {
-    if (!Number.isFinite(t) || t <= 0) throw new Error('Fecha meteorológica inválida');
-    return new Date(t * 1000).toISOString();
-  };
   const dato = (tipo, t, temperatura, codigo, dia, lluvia = null) => {
     if (!Number.isFinite(temperatura) || !Number.isInteger(codigo) || ![0, 1].includes(dia)
       || (lluvia !== null && (!Number.isFinite(lluvia) || lluvia < 0 || lluvia > 100))) {
       throw new Error('Datos meteorológicos incompletos');
     }
-    return { tipo, valido_en: fecha(t), temperatura_c: temperatura, codigo_wmo: codigo,
+    return { tipo, valido_en: fechaMeteorologica(t), temperatura_c: temperatura, codigo_wmo: codigo,
       es_dia: dia === 1, probabilidad_lluvia_pct: lluvia };
   };
   if (!actual || !Array.isArray(horas?.time)) throw new Error('Respuesta meteorológica incompleta');
@@ -58,7 +65,7 @@ function normalizarDiario(dias) {
       || (lluvia != null && (!Number.isFinite(lluvia) || lluvia < 0 || lluvia > 100))) {
       throw new Error('Pronóstico diario inválido');
     }
-    return { valido_en: new Date(t * 1000).toISOString(), minima_c: min, maxima_c: max,
+    return { valido_en: fechaMeteorologica(t), minima_c: min, maxima_c: max,
       codigo_wmo: codigo, condicion: condicion(codigo), probabilidad_lluvia_pct: lluvia ?? null };
   });
 }
