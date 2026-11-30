@@ -47,7 +47,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!destino || !contenido.contains(destino)) return;
       enlaces.forEach(enlace => {
         const destinoEnlace = enlace.getAttribute('href');
-        const activo = destinoEnlace === hash || (destinoEnlace === '#seccion-resumen' && ['#seccion-sitios', '#seccion-parametros', '#seccion-ml'].includes(hash));
+        const activo = destinoEnlace === hash || (destinoEnlace === '#seccion-resumen' && ['#seccion-sitios', '#seccion-parametros'].includes(hash));
         enlace.classList.toggle('active', activo);
         if (activo) enlace.setAttribute('aria-current', 'location');
         else enlace.removeAttribute('aria-current');
@@ -295,6 +295,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       selectorClima.replaceChildren(...sitiosClima.map(s => new Option(s.nombre, String(s.sitio_id))));
       selectorClima.disabled = !sitiosClima.length;
       if (sitiosClima.some(s => String(s.sitio_id) === seleccion)) selectorClima.value = seleccion;
+      if (selSitio) {
+        const previoSitio = selSitio.value;
+        selSitio.replaceChildren(new Option('Todos los sitios', ''), ...sitiosClima.map(s => new Option(s.nombre, String(s.sitio_id))));
+        if (sitiosClima.some(s => String(s.sitio_id) === previoSitio)) selSitio.value = previoSitio;
+      }
       mostrarClima();
     } catch {
       const estado = document.getElementById('clima-estado');
@@ -317,90 +322,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function cargarAlertas(){try{const r=await fetch('/api/visualizador/alertas',{headers:H});if(!r.ok)return;const datos=await r.json();let box=document.getElementById('avisos-alertas');if(!box){box=document.createElement('div');box.id='avisos-alertas';box.className='alert alert-warning';document.getElementById('seccion-resumen')?.prepend(box);}box.replaceChildren();box.hidden=!datos.items.length;for(const a of datos.items){const p=document.createElement('p');p.className='mb-1';p.textContent=`${a.tipo==='tecnica'?'Recepción de datos':'Umbral configurado'} · nodo ${a.nodo_id}: ${a.observacion}`;box.append(p);}}catch{}}
 
-  async function cargarModelosYReferencias() {
-    try {
-      const r = await fetch('/api/visualizador/modelos', { headers: H });
-      if (!r.ok) return;
-      const d = await r.json();
-
-      if (selSitio && Array.isArray(d.sitios)) {
-        const previo = selSitio.value;
-        selSitio.replaceChildren(new Option('Todos los sitios', ''), ...d.sitios.map(s => new Option(s.nombre, String(s.id))));
-        if (d.sitios.some(s => String(s.id) === previo)) selSitio.value = previo;
-      }
-
-      const badgeMl = document.getElementById('badge-estado-ml');
-      if (badgeMl) {
-        const okMl = d.estado_ml === 'disponible';
-        badgeMl.className = `badge ${okMl ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning-emphasis'}`;
-        badgeMl.textContent = okMl ? `Servicio ML activo · ${(d.modelos || []).length} modelos` : 'Servicio ML sin conexión';
-      }
-
-      const tbMod = document.getElementById('filas-modelos-ml');
-      if (tbMod) {
-        const mods = (d.modelos || []).filter(m => !filtroVariable || m.variable === filtroVariable);
-        tbMod.innerHTML = mods.length
-          ? mods.map(m => `<tr>
-              <td>Sensor ${esc(m.sensor?.sensor_id ?? '—')}</td>
-              <td class="fw-bold">${esc(m.variable)}</td>
-              <td>${esc(m.proposito)}${m.horizonte_h ? ` (${esc(m.horizonte_h)} h)` : ''}</td>
-              <td>${esc(m.algoritmo || '—')}</td>
-              <td><code>${esc(String(m.version || 'Sin versión').slice(0, 12))}</code></td>
-              <td><span class="badge bg-success-subtle text-success">${esc(m.estado || 'activo')}</span></td>
-            </tr>`).join('')
-          : '<tr><td colspan="6" class="text-center text-secondary py-3">Sin modelos activos para esta selección (se muestran datos originales como no corregidos).</td></tr>';
-      }
-
-      const tbRef = document.getElementById('filas-referencias-ml');
-      if (tbRef) {
-        const refs = (d.referencias || []).filter(ref => !filtroSitio || String(ref.sitio_id || '') === filtroSitio);
-        tbRef.innerHTML = refs.length
-          ? refs.map(ref => `<tr>
-              <td class="fw-bold">${esc(ref.nombre)}</td>
-              <td>${esc(ref.sitio_nombre || 'General')}</td>
-              <td>${esc(ref.calibracion_ref || 'Sin detalle')}</td>
-              <td>${ref.total_lecturas != null ? esc(ref.total_lecturas) : 'Sin datos'}</td>
-              <td>${ref.ultima_lectura ? `${esc(formatoHora(ref.ultima_lectura))} · ${esc(formatearAntiguedad(ref.ultima_lectura))}` : 'Sin datos'}</td>
-            </tr>`).join('')
-          : '<tr><td colspan="5" class="text-center text-secondary py-3">Sin fuentes de referencia registradas para esta selección.</td></tr>';
-      }
-
-      const tbRes = document.getElementById('filas-resultados-ml');
-      if (tbRes) {
-        const res = (d.resultados || []).filter(item => {
-          const rObj = item.resultado || {};
-          return (!filtroSitio || String(item.sitio_id || '') === filtroSitio) &&
-            (!filtroVariable || rObj.variable === filtroVariable);
-        });
-        tbRes.innerHTML = res.length
-          ? res.map(item => {
-              const rObj = item.resultado || {};
-              const unidad = rObj.unidad || '';
-              const orig = rObj.valor_original != null ? `${Number(rObj.valor_original).toFixed(2)} ${unidad}` : 'Sin datos';
-              const valMl = rObj.valor != null ? `${Number(rObj.valor).toFixed(2)} ${unidad}` : 'Sin datos';
-              const estado = rObj.estado_correccion === 'no_corregido' ? 'no_corregido' : (rObj.estado || 'evaluado');
-              return `<tr>
-                <td>Sensor ${esc(item.sensor_id)}${item.sitio_nombre ? ` · ${esc(item.sitio_nombre)}` : ''}</td>
-                <td class="fw-bold">${esc(rObj.variable || '—')}</td>
-                <td>${esc(orig)}</td>
-                <td class="${rObj.valor != null ? 'fw-bold text-primary' : 'text-muted'}">${esc(valMl)}</td>
-                <td><span class="badge bg-info-subtle text-info-emphasis">${esc(estado)}</span></td>
-                <td><code>${esc(String(item.version || 'Sin modelo').slice(0, 12))}</code></td>
-                <td class="text-nowrap">${item.periodo_inicio ? `${esc(formatoHora(item.periodo_inicio))} <small class="text-secondary">(${esc(formatearAntiguedad(item.periodo_inicio))})</small>` : 'Sin datos'}</td>
-              </tr>`;
-            }).join('')
-          : '<tr><td colspan="7" class="text-center text-secondary py-3">Sin resultados de análisis automático para esta selección.</td></tr>';
-      }
-    } catch (e) { console.error(e); }
-  }
-
   function aplicarFiltros() {
     filtroSitio = selSitio?.value || '';
     filtroVariable = selVariable?.value || '';
     cargarParametros();
     cargarGraficos();
     cargarSemanal();
-    cargarModelosYReferencias();
   }
   selSitio?.addEventListener('change', aplicarFiltros);
   selVariable?.addEventListener('change', aplicarFiltros);
@@ -445,7 +372,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     cargarSemanal();
     cargarAlertas();
     cargarClima();
-    cargarModelosYReferencias();
     let actualizando = false, refrescoPendiente = false;
 
     async function actualizarPanel() {
@@ -456,7 +382,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       try {
         do {
           refrescoPendiente = false;
-          await Promise.all([cargarResumen(), cargarSitios(), cargarParametros(), cargarGraficos(), cargarSemanal(), cargarAlertas(), cargarClima(), cargarModelosYReferencias()]);
+          await Promise.all([cargarResumen(), cargarSitios(), cargarParametros(), cargarGraficos(), cargarSemanal(), cargarAlertas(), cargarClima()]);
         } while (refrescoPendiente && !document.hidden);
       } finally {
         actualizando = false;
