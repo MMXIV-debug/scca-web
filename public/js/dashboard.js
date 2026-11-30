@@ -376,9 +376,7 @@ window.cargarTodo = async function() {
   function configurarNavegacion() {
     const contenido = document.querySelector('.dashboard-content');
     const enlaces = [...document.querySelectorAll('.sidebar-link')].filter(a => (a.getAttribute('href') || '').startsWith('#'));
-    function mostrar(hash, animar = true) {
-      const destino = document.getElementById(hash.slice(1));
-      if (!destino || !contenido.contains(destino)) return;
+    function marcar(hash) {
       enlaces.forEach(enlace => {
         const destinoEnlace = enlace.getAttribute('href');
         const activo = destinoEnlace === hash || (destinoEnlace === '#seccion-usuarios' && hash === '#seccion-inactivos') || (destinoEnlace === '#seccion-politicas-cuarentena' && ['#seccion-politicas', '#seccion-cuarentena'].includes(hash));
@@ -386,6 +384,11 @@ window.cargarTodo = async function() {
         if (activo) enlace.setAttribute('aria-current', 'location');
         else enlace.removeAttribute('aria-current');
       });
+    }
+    function mostrar(hash, animar = true) {
+      const destino = document.getElementById(hash.slice(1));
+      if (!destino || !contenido.contains(destino)) return;
+      marcar(hash);
       const margen = parseFloat(getComputedStyle(contenido).scrollPaddingTop) || 0;
       const top = destino.getBoundingClientRect().top - contenido.getBoundingClientRect().top + contenido.scrollTop - margen;
       contenido.scrollTo({ top: Math.max(0, top), behavior: animar && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'instant' });
@@ -399,7 +402,25 @@ window.cargarTodo = async function() {
       mostrar(hash);
     }));
     window.addEventListener('hashchange', () => mostrar(location.hash || '#seccion-resumen'));
+    const secciones = enlaces.map(e => document.getElementById(e.hash.slice(1))).filter(Boolean);
+    let pendiente = false;
+    function actualizarSeccion() {
+      pendiente = false;
+      const limite = contenido.getBoundingClientRect().top + (parseFloat(getComputedStyle(contenido).scrollPaddingTop) || 0) + 80;
+      const ordenadas = [...secciones].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+      let actual = ordenadas[0];
+      for (const seccion of ordenadas) {
+        if (seccion.getBoundingClientRect().top <= limite) actual = seccion;
+      }
+      if (contenido.scrollHeight - contenido.clientHeight - contenido.scrollTop <= 2) actual = ordenadas.at(-1);
+      if (actual) marcar('#' + actual.id);
+    }
+    contenido.addEventListener('scroll', () => {
+      if (!pendiente) { pendiente = true; requestAnimationFrame(actualizarSeccion); }
+    }, { passive: true });
+    window.addEventListener('resize', actualizarSeccion);
     mostrar(location.hash || '#seccion-resumen', false);
+    actualizarSeccion();
   }
 
 
