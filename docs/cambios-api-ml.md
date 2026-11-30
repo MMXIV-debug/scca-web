@@ -214,3 +214,13 @@ Ambos paneles muestran los parámetros del BME680. Temperatura y humedad mantien
 La recepción continúa utilizando POST /api/lecturas/lote de la API .NET existente. Para recibir un BME680 en una instalación se requiere registrar su nodo, sensor y variables TEMP, HUM, PRES y GAS, configurar las unidades correspondientes y usar esa identidad y la clave IoT de la instalación en el firmware. La plantilla está en arduino/bme680/scca_esp32/config.h. El ID 3 es un ejemplo que debe comprobarse en la base de destino.
 
 La prueba física se realizó con una base PostgreSQL local. Se verificaron recepción de lotes, almacenamiento y gráficos de presión, gas y altitud en ambos roles. Pasaron 49 pruebas de contratos. Quedan pendientes la calibración con suficiente historial y la prueba física simultánea con DHT11. El detector entrenado para el laboratorio, sus datos y sus iniciadores permanecen locales. Esta entrega no aplica migraciones ni registra el nodo en la base compartida.
+
+## Ensayo local BME680 con historial reducido — 30/11/2026
+
+Cero endpoints, DTO o migraciones nuevos. El ensayo reutiliza POST /api/lecturas/lote, las rutas /api/v2/modelos y POST /api/modelo/evaluar con su consulta de resultados. No cambia la política en la nube ni activa modelos al descargar el proyecto.
+
+Se incorpora ml_engine/ensayo_bme_local.py para evaluar un dataset BME con la excepción aprobada de 14 pares horarios, en un registro nuevo separado. Se mantienen cobertura, separación temporal y métricas de aceptación. Datos, modelos y credenciales permanecen locales. Instrucciones y evidencia en docs/ensayo-bme-local.md.
+
+El firmware BME conserva el contrato de lotes, con tandas de dos muestras, timeout HTTP 60s, reintento NTP y revisión de captura entre tandas. Configuración pública solo de ejemplo. No se modifica la configuración de los nodos DHT11 existentes.
+
+Prueba local: detector y calibraciones TEMP/HUM/PRES aptos para demostración; persistencia y consulta de reportes correctas. Cuatro muestras físicas nuevas recibidas y clasificadas en cuarentena por condiciones distintas al entrenamiento. Sigue pendiente la revisión del detector y visualización de TEMP/HUM con nuevas muestras admitidas; no presentar este resultado como calibración física validada ni como despliegue en nube.
