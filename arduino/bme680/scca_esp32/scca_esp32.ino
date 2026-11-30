@@ -151,44 +151,28 @@ static void formatearIsoUtc(int64_t epochUtc, char* salida, size_t tam) {
   strftime(salida, tam, "%Y-%m-%dT%H:%M:%SZ", &tmUtc);
 }
 
+static bool ntpIniciado = false;
+static unsigned long ultimoIntentoNtpMs = 0;
+
 static void conectarWifiYNtp() {
+  const unsigned long ahoraMs = millis();
   if (WiFi.status() == WL_CONNECTED) {
-    if (!relojSincronizado) {
-      time_t ahora = time(nullptr);
-      if (ahora >= EPOCH_MINIMO_VALIDO) {
-        relojSincronizado = true;
-        Serial.println("[NTP] Hora UTC sincronizada.");
-      }
+    if (time(nullptr) >= EPOCH_MINIMO_VALIDO) {
+      if (!relojSincronizado) Serial.println("[NTP] Hora UTC sincronizada.");
+      relojSincronizado = true;
+    } else if (!ntpIniciado || ahoraMs - ultimoIntentoNtpMs >= 30000UL) {
+      configTime(0, 0, NTP_SERVIDOR_1, NTP_SERVIDOR_2);
+      ultimoIntentoNtpMs = ahoraMs;
+      ntpIniciado = true;
+      Serial.println("[NTP] Solicitando hora UTC.");
     }
     return;
   }
-  unsigned long ahoraMs = millis();
-  if (ahoraMs - ultimoIntentoWifiMs < 15000UL && ultimoIntentoWifiMs != 0) return;
+  if (ultimoIntentoWifiMs != 0 && ahoraMs - ultimoIntentoWifiMs < 15000UL) return;
   ultimoIntentoWifiMs = ahoraMs;
-
   Serial.printf("[WiFi] Conectando a %s...\n", WIFI_SSID);
-  WiFi.mode(WIFI_STA);
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  unsigned long inicio = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - inicio < 8000UL) {
-    delay(250);
-  }
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.printf("[WiFi] Conectado. IP: %s\n", WiFi.localIP().toString().c_str());
-    configTime(0, 0, NTP_SERVIDOR_1, NTP_SERVIDOR_2);
-    for (int i = 0; i < 20; ++i) {
-      if (time(nullptr) >= EPOCH_MINIMO_VALIDO) {
-        relojSincronizado = true;
-        Serial.println("[NTP] Hora UTC sincronizada.");
-        break;
-      }
-      delay(250);
-    }
-  } else {
-    Serial.println("[WiFi] Sin conexión. Las capturas se conservarán en LittleFS.");
-  }
 }
-
 static bool leerSensor(RegistroMuestra& reg) {
   memset(&reg, 0, sizeof(reg));
   reg.magic = MAGIC_REGISTRO;
@@ -229,6 +213,24 @@ static bool leerSensor(RegistroMuestra& reg) {
   siguienteIdMuestra = candidato;
   reg.crc = calcularCrc(reg);
   return true;
+}
+
+static void capturarMuestraSiCorresponde() {
+  unsigned long ahoraMs = millis();
+  if (ultimaCapturaMs == 0 || ahoraMs - ultimaCapturaMs >= intervaloCapturaSeg * 1000UL) {
+    ultimaCapturaMs = ahoraMs;
+    RegistroMuestra reg;
+    if (leerSensor(reg)) {
+      if (encolarMuestra(reg)) {
+        Serial.printf("[CAPTURA] idMuestra=%llu T=%.2f H=%.2f P=%.2f G=%.0f (cola=%u/%u)\n",
+                      static_cast<unsigned long long>(reg.idMuestra),
+                      reg.temp, reg.hum, reg.pres, reg.gas, colCount, MAX_MUESTRAS_BUFFER);
+      } else {
+        Serial.println("[ERROR] No se pudo escribir la muestra en LittleFS.");
+      }
+    }
+  }
+
 }
 
 static bool enviarLotePendiente() {
@@ -330,6 +332,7 @@ static bool enviarLotePendiente() {
 static void drenarCola() {
   // Al reconectar tras horas sin red, vacía en tandas sin bloquear capturas futuras.
   for (int tandas = 0; tandas < 10 && colCount > 0 && WiFi.status() == WL_CONNECTED; ++tandas) {
+    capturarMuestraSiCorresponde();
     if (!enviarLotePendiente()) break;
     delay(200);
   }
@@ -405,6 +408,8 @@ void setup() {
   Serial.println("[DHT11] Inicializado correctamente.");
 #endif
 
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
   conectarWifiYNtp();
   Serial.printf("[INIT] Cola recuperada: %u/%u muestras. Captura=%us, Envío=%us.\n",
                 colCount, MAX_MUESTRAS_BUFFER, intervaloCapturaSeg, intervaloEnvioSeg);
@@ -414,22 +419,10 @@ void loop() {
   procesarComandosSerial();
   conectarWifiYNtp();
 
+  capturarMuestraSiCorresponde();
   unsigned long ahoraMs = millis();
-  if (ultimaCapturaMs == 0 || ahoraMs - ultimaCapturaMs >= intervaloCapturaSeg * 1000UL) {
-    ultimaCapturaMs = ahoraMs;
-    RegistroMuestra reg;
-    if (leerSensor(reg)) {
-      if (encolarMuestra(reg)) {
-        Serial.printf("[CAPTURA] idMuestra=%llu T=%.2f H=%.2f P=%.2f G=%.0f (cola=%u/%u)\n",
-                      static_cast<unsigned long long>(reg.idMuestra),
-                      reg.temp, reg.hum, reg.pres, reg.gas, colCount, MAX_MUESTRAS_BUFFER);
-      } else {
-        Serial.println("[ERROR] No se pudo escribir la muestra en LittleFS.");
-      }
-    }
-  }
 
-  if (colCount > 0 && (ultimoEnvioMs == 0 || ahoraMs - ultimoEnvioMs >= intervaloEnvioSeg * 1000UL)) {
+  if (colCount > 0 && WiFi.status() == WL_CONNECTED && (ultimoEnvioMs == 0 || ahoraMs - ultimoEnvioMs >= intervaloEnvioSeg * 1000UL)) {
     ultimoEnvioMs = ahoraMs;
     drenarCola();
   }

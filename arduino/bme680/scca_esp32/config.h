@@ -43,9 +43,9 @@
 #define INTERVALO_CAPTURA_SEG_DEF   60U
 #define INTERVALO_ENVIO_SEG_DEF     900U
 #define MAX_MUESTRAS_BUFFER         1440U
-#define TAMANO_LOTE_ENVIO           15U
+#define TAMANO_LOTE_ENVIO           2U
 
 // --- Sincronización horaria NTP (UTC) ---
 #define NTP_SERVIDOR_1      "pool.ntp.org"
 #define NTP_SERVIDOR_2      "time.nist.gov"
-#define HTTP_TIMEOUT_MS     15000U
+#define HTTP_TIMEOUT_MS     60000U
