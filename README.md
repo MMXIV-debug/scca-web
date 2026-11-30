@@ -182,6 +182,35 @@ npm.cmd run start:web
 
 `npm.cmd test` ejecuta los contratos Node.js y las pruebas Python. Estas pruebas son herramientas de desarrollo y no forman parte de los pasos necesarios para abrir el proyecto.
 
+Para comprobar los contratos del panel sin iniciar la aplicación:
+
+```powershell
+npm.cmd run test:contratos
+```
+
+Este comando requiere las dependencias de Node.js instaladas y descubre todos los
+archivos `tests/*.test.cjs`. Incluye validaciones de estados, límites de solicitudes,
+filtros de series, fechas del clima, sesiones y avisos en vivo. Los nuevos contratos
+deben conservar el sufijo `.test.cjs` para incorporarse automáticamente. Los scripts
+de integración con servicios reales se ejecutan por separado.
+
+Para ejecutar también las pruebas Python:
+
+```powershell
+npm.cmd test
+```
+
+La suite completa requiere `.venv` y los paquetes de `requirements.txt`. Si falta
+el entorno, preparar las dependencias con `instalar.ps1 -SoloInstalar` antes de
+ejecutarla. El proceso se detiene y devuelve un código distinto de cero si una suite
+falla o no puede iniciarse. En Linux y macOS se utiliza `npm` en lugar de `npm.cmd`.
+
+Para comprobar una corrección concreta durante el desarrollo:
+
+```powershell
+node --test tests/sesion.test.cjs
+```
+
 Para demostrar el recorrido **API → PostgreSQL**, mantener `node iniciar.js` abierto
 y ejecutar `npm.cmd run prueba:ingesta` en una segunda terminal. Envía una sola
 muestra del sensor simulado usando Open-Meteo, muestra sus valores y su identificador,
