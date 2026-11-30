@@ -4,10 +4,11 @@
   window.iniciarControlInactividad = function iniciarControlInactividad(onCerrarSesion) {
     let timer = null;
     let cerrado = false;
+    const eventos = ['pointerdown', 'keydown', 'mousemove', 'scroll', 'touchstart'];
 
     const cerrarPorInactividad = () => {
       if (cerrado) return;
-      cerrado = true;
+      detener();
       const token = localStorage.getItem('token');
       if (token) {
         fetch('/api/logout', {
@@ -45,14 +46,17 @@
       avisarServidor();
     };
 
-    ['pointerdown', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach((ev) => {
+    const detener = () => {
+      cerrado = true;
+      clearTimeout(timer);
+      eventos.forEach(ev => window.removeEventListener(ev, reiniciar));
+    };
+
+    eventos.forEach((ev) => {
       window.addEventListener(ev, reiniciar, { passive: true });
     });
 
     reiniciar();
-    return () => {
-      cerrado = true;
-      clearTimeout(timer);
-    };
+    return detener;
   };
 })();
