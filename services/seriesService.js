@@ -4,8 +4,10 @@ function filtros(q) {
   const result = {};
   for (const k of ['sensorId', 'nodoId', 'sitioId']) {
     if (q[k] != null && q[k] !== '') {
-      const n = Number(q[k]);
-      if (!Number.isSafeInteger(n) || n <= 0)
+      const valor = q[k];
+      const n = Number(valor);
+      if (!['string', 'number'].includes(typeof valor)
+        || !/^\d+$/.test(String(valor)) || !Number.isSafeInteger(n) || n <= 0)
         throw Object.assign(Error('Filtro de fuente inválido.'), { status: 400 });
       result[k] = n;
     }
@@ -13,8 +15,11 @@ function filtros(q) {
   return result;
 }
 async function horas(pool, cantidad, q = {}, incluirHoraActual = false) {
-  const p = await vigente(pool),
-    f = filtros(q);
+  const f = filtros(q);
+  if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 168) {
+    throw Object.assign(Error('El periodo debe estar entre 1 y 168 horas.'), { status: 400 });
+  }
+  const p = await vigente(pool);
   const { rows } = await pool.query(
     `
  WITH fuentes AS (SELECT s.id AS sensor_id,s.nodo_id,n.sitio_id,s.origen,s.modelo,n.estado AS estado_nodo,v.id AS variable_id,serie.codigo,serie.unidad,

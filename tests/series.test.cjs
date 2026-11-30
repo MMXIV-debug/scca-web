@@ -1,6 +1,18 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { resumen, horas, seriesVisualizador, semanal } = require('../services/seriesService');
+const { resumen, horas, seriesVisualizador, semanal, filtros } = require('../services/seriesService');
+
+test('series: rechaza filtros ambiguos y periodos inválidos antes de consultar la base', async () => {
+  const pool = { query() { assert.fail('No debe consultar la base'); } };
+  for (const valor of [true, [1], {}, '1e2', '0x10', '1.5', '-1', ' ', '9007199254740992']) {
+    assert.throws(() => filtros({ sensorId: valor }), e => e.status === 400);
+    await assert.rejects(horas(pool, 24, { sitioId: valor }), e => e.status === 400);
+  }
+  for (const cantidad of [0, -1, 169, 1.5, NaN, Infinity, '24']) {
+    await assert.rejects(horas(pool, cantidad), e => e.status === 400);
+  }
+  assert.deepEqual(filtros({ sensorId: '12', nodoId: 3, sitioId: '' }), { sensorId: 12, nodoId: 3 });
+});
 
 function base(horasValidas, ultima = { medido_en: new Date(), valor: 0, unidad: 'µg/m³' }) {
   return {
