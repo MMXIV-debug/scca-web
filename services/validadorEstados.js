@@ -26,7 +26,7 @@ class ValidadorEstados {
         else if (entidad === 'modelo') reglas = TRANSICIONES_MODELO;
         else throw new Error(`Entidad '${entidad}' no configurada en la máquina de estados.`);
 
-        const permitidos = reglas[estadoActual];
+        const permitidos = Object.hasOwn(reglas, estadoActual) ? reglas[estadoActual] : null;
         
         if (!permitidos) {
             throw new Error(`El estado actual '${estadoActual}' es desconocido o inválido.`);
