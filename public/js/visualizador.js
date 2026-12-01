@@ -186,6 +186,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ---------- Gráficos (Chart.js) y media semanal ----------
   let horasGrafico = 168;
   const panelGraficos = crearGraficosMonitoreo(H);
+  const { formatoHora } = panelGraficos;
   const cargarGraficos = () => panelGraficos.cargar(horasGrafico);
 
   const FILAS_SEMANAL = [

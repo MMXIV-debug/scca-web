@@ -303,6 +303,14 @@ if not iot or iot.startswith('REEMPLAZAR_POR_'):
     print('>> Se generó IOT_API_KEY aleatoria. Si conectas un ESP32 físico, iguala esta clave en su firmware.')
     cambio = True
 
+if not obtener('SIMULADOR_BME_HABILITADO'):
+    fijar('SIMULADOR_BME_HABILITADO', 'true')
+    cambio = True
+
+if not obtener('SIMULADOR_BME_SENSOR_ID'):
+    fijar('SIMULADOR_BME_SENSOR_ID', '6')
+    cambio = True
+
 if cambio:
     ruta.write_text('\n'.join(lineas) + '\n', encoding='utf-8')
 PYEOF

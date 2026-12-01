@@ -240,6 +240,14 @@ if (-not $iotKey -or $iotKey -match '^REEMPLAZAR_POR_') {
   Write-Host '>> Se generó IOT_API_KEY aleatoria. Si conectas un ESP32 físico, iguala esta clave en su firmware.' -ForegroundColor Yellow
   $cambioEnv = $true
 }
+if (-not (Obtener-ValorEnv $lineasEnv 'SIMULADOR_BME_HABILITADO')) {
+  Fijar-ValorEnv $lineasEnv 'SIMULADOR_BME_HABILITADO' 'true'
+  $cambioEnv = $true
+}
+if (-not (Obtener-ValorEnv $lineasEnv 'SIMULADOR_BME_SENSOR_ID')) {
+  Fijar-ValorEnv $lineasEnv 'SIMULADOR_BME_SENSOR_ID' '6'
+  $cambioEnv = $true
+}
 if ($cambioEnv) {
   [System.IO.File]::WriteAllLines($rutaEnv, $lineasEnv, $utf8SinBom)
 }

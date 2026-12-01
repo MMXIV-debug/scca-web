@@ -192,13 +192,30 @@ async function iniciar() {
   }
   if (bmeActivo) {
     const directorio = process.env.ML_REGISTRO_DIR || path.join(__dirname, 'ml_engine/registro_modelos_demo');
-    let registro;
-    try { registro = JSON.parse(fs.readFileSync(path.join(directorio, 'registro.json'), 'utf8')); }
-    catch { throw new Error('Falta el registro ML para iniciar el BME de demostración. Revisa ML_REGISTRO_DIR.'); }
-    const version = registro.activos?.[`nodo_${nodoBme}/sensor_${sensorBme}/bme680/anomalias/TEMP`];
-    const modelo = registro.modelos?.[version];
-    if (!modelo?.artefacto || !fs.existsSync(path.join(directorio, modelo.artefacto)))
-      throw new Error('Falta un detector activo con su archivo para este nodo y sensor BME.');
+    const claveBme = `nodo_${nodoBme}/sensor_${sensorBme}/bme680/anomalias/TEMP`;
+    const leerDetectorBme = () => {
+      try {
+        const reg = JSON.parse(fs.readFileSync(path.join(directorio, 'registro.json'), 'utf8'));
+        const ver = reg.activos?.[claveBme];
+        const mod = reg.modelos?.[ver];
+        return mod?.artefacto && fs.existsSync(path.join(directorio, mod.artefacto)) ? mod : null;
+      } catch {
+        return null;
+      }
+    };
+    if (!leerDetectorBme()) {
+      const prep = ejecutar(
+        'preparación del detector ML BME680',
+        python,
+        ['-u', 'ml_engine/preparar_bme_demo.py', '--nodo-id', String(nodoBme), '--sensor-id', String(sensorBme), '--registro', directorio],
+        process.env,
+        false,
+        false,
+      );
+      const [codigoPrep] = await once(prep, 'exit');
+      if (codigoPrep !== 0 || !leerDetectorBme())
+        throw new Error('Falta un detector activo con su archivo para este nodo y sensor BME.');
+    }
   }
 
   const entorno = {
@@ -272,7 +289,7 @@ async function iniciar() {
     if (bmeActivo)
       ejecutar('BME680 de demostración', python,
         ['-u', 'python/simulador_bme680.py', '--sensor-id', String(sensorBme), '--api', `http://127.0.0.1:${api}`, '--intervalo-s', '60'],
-        entorno);
+        entorno, true, false);
   }
   if (!process.argv.includes('--sin-navegador')) {
     const comando =

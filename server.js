@@ -9,9 +9,7 @@ require('dotenv').config();
     fallos.push(ahora);
     while (fallos.length && ahora - fallos[0] > 60000) fallos.shift();
     if (fallos.length > 20) {
-      console.error(
-        'Demasiados errores no controlados en 1 minuto; se detiene el servidor para evitar un estado inconsistente.',
-      );
+      console.error('Demasiados errores no controlados en 1 minuto; se detiene el servidor para evitar un estado inconsistente.');
       process.exit(1);
     }
   };
@@ -27,11 +25,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const crypto = require('node:crypto');
 
-const INACTIVIDAD_MAX_MS = Math.max(
-  60000,
-  Number(process.env.SESION_INACTIVIDAD_MS || 15 * 60 * 1000),
-);
-// Guarda la última actividad por sesión; este registro se pierde al reiniciar el servidor.
+const INACTIVIDAD_MAX_MS = Math.max(60000, Number(process.env.SESION_INACTIVIDAD_MS || 15 * 60 * 1000));
 const ultimaActividadSesion = new Map();
 
 // Dependencias de Swagger
@@ -59,19 +53,21 @@ const swaggerOptions = {
     info: {
       title: 'API SCCA-WEB',
       version: '1.0.0',
-      description: 'Documentación de la API REST para el Sistema de Captura y Calidad del Aire',
+      description: 'Documentación de la API REST para el Sistema de Captura y Calidad del Aire'
     },
-    servers: [{ url: `http://localhost:${process.env.PORT || 3000}` }],
+    servers: [
+      { url: `http://localhost:${process.env.PORT || 3000}` }
+    ],
     components: {
       securitySchemes: {
         bearerAuth: {
           type: 'http',
           scheme: 'bearer',
           bearerFormat: 'JWT',
-          description: 'Introduce tu token JWT aquí (sin la palabra Bearer)',
-        },
-      },
-    },
+          description: 'Introduce tu token JWT aquí (sin la palabra Bearer)'
+        }
+      }
+    }
   },
   apis: [require('node:path').join(__dirname, 'server.js')],
 };
@@ -81,7 +77,6 @@ require('./services/swaggerService').registrarSwagger(app, swaggerDocs);
 // ----------------------------------------------
 
 // ---------- Middlewares ----------
-// Comprueba el token, el tiempo de inactividad y los permisos actuales de la cuenta.
 async function auth(req, res, next) {
   const token = (req.headers.authorization || '').replace('Bearer ', '');
   let sesion;
@@ -110,8 +105,7 @@ async function auth(req, res, next) {
       `SELECT u.id, u.nombre_completo AS nombre, r.nombre AS rol, u.admin_principal,
               u.administrador_desde
        FROM usuario u JOIN rol r ON r.id = u.rol_id
-       WHERE u.id = $1 AND u.activo AND u.estado = 'aprobado'`,
-      [sesion.id],
+       WHERE u.id = $1 AND u.activo AND u.estado = 'aprobado'`, [sesion.id]
     );
     if (!rows.length) return res.status(401).json({ error: 'La cuenta no tiene acceso activo' });
     req.user = rows[0];
@@ -121,51 +115,25 @@ async function auth(req, res, next) {
   }
 }
 
-// Se ejecuta después de auth, que deja los datos del usuario en req.user.
 function soloAdmin(req, res, next) {
-  if (req.user.rol !== 'Administrador')
-    return res.status(403).json({ error: 'Solo administradores' });
+  if (req.user.rol !== 'Administrador') return res.status(403).json({ error: 'Solo administradores' });
   next();
 }
 
-app.use(
-  '/api/admin/cuarentena',
-  require('./services/cuarentenaService').crearRouterCuarentena(pool, auth, soloAdmin),
-);
+app.use('/api/admin/cuarentena', require('./services/cuarentenaService').crearRouterCuarentena(pool, auth, soloAdmin));
 
-app.use(
-  '/api/admin/infraestructura',
-  require('./services/infraestructuraService').crearRouterInfraestructura(pool, auth, soloAdmin),
-);
+app.use('/api/admin/infraestructura', require('./services/infraestructuraService').crearRouterInfraestructura(pool, auth, soloAdmin));
 
-app.use(
-  '/api/admin/alertas',
-  require('./services/alertasService').crearRouterAlertas(pool, auth, soloAdmin),
-);
+app.use('/api/admin/alertas', require('./services/alertasService').crearRouterAlertas(pool, auth, soloAdmin));
 require('./services/alertasService').iniciarMonitorAlertas(pool);
-app.use(
-  '/api/admin/ml',
-  require('./services/panelMlService').crearRouterPanelMl(pool, auth, soloAdmin),
-);
+app.use('/api/admin/ml', require('./services/panelMlService').crearRouterPanelMl(pool, auth, soloAdmin));
 require('./services/procesamientoMlService').iniciarProcesamiento(pool);
 require('./services/alertasAmbientalesService').iniciarAmbientales(pool);
 require('./services/entrenamientoScheduler').iniciarEntrenamientoAutomatico();
 const eventosLectura = require('./services/eventosLectura');
 eventosLectura.iniciarObservadores(pool);
 app.get('/api/visualizador/eventos', auth, (req, res) => eventosLectura.suscribirPanel(req, res));
-app.get('/api/visualizador/alertas', auth, async (req, res) => {
-  try {
-    res.json({
-      items: (
-        await pool.query(
-          "SELECT id::text,tipo,nodo_id,regla,valor,calidad,periodo_ini,estado,observacion,evidencia FROM alerta WHERE estado IN ('abierta','atendida') ORDER BY generada_en DESC LIMIT 100",
-        )
-      ).rows,
-    });
-  } catch {
-    res.status(503).json({ error: 'Alertas no disponibles.' });
-  }
-});
+app.get('/api/visualizador/alertas', auth, async (req, res) => { try { res.json({ items: (await pool.query("SELECT id::text,tipo,nodo_id,regla,valor,calidad,periodo_ini,estado,observacion,evidencia FROM alerta WHERE estado IN ('abierta','atendida') ORDER BY generada_en DESC LIMIT 100")).rows }); } catch { res.status(503).json({ error: 'Alertas no disponibles.' }); } });
 app.get('/api/visualizador/modelos', auth, async (req, res) => {
   try {
     let modelos = [];
@@ -183,9 +151,8 @@ app.get('/api/visualizador/modelos', auth, async (req, res) => {
                 (SELECT max(rl.medido_en) FROM referencia_lectura rl WHERE rl.fuente_id = r.id) AS ultima_lectura
          FROM referencia_fuente r LEFT JOIN sitio si ON si.id = r.sitio_id ORDER BY r.id`,
       ),
-      pool
-        .query(
-          `SELECT r.id::text, r.periodo_inicio, r.periodo_fin, r.resultado, v.version, v.proposito,
+      pool.query(
+        `SELECT r.id::text, r.periodo_inicio, r.periodo_fin, r.resultado, v.version, v.proposito,
                 v.horizonte_h, v.perfil, v.sensor_id, n.sitio_id, si.nombre AS sitio_nombre
          FROM ml_demo_resultado r
          JOIN ml_demo_version v ON v.version = r.version
@@ -193,8 +160,7 @@ app.get('/api/visualizador/modelos', auth, async (req, res) => {
          LEFT JOIN nodo n ON n.id = s.nodo_id
          LEFT JOIN sitio si ON si.id = n.sitio_id
          ORDER BY r.id DESC LIMIT 25`,
-        )
-        .catch(() => ({ rows: [] })),
+      ).catch(() => ({ rows: [] })),
       pool.query('SELECT id, codigo, nombre FROM sitio ORDER BY id'),
     ]);
     res.json({
@@ -210,29 +176,19 @@ app.get('/api/visualizador/modelos', auth, async (req, res) => {
 });
 function calcularAQI_EPA(pm25) {
   // EPA 2024, PM2.5 24 h: https://www.epa.gov/system/files/documents/2024-02/pm-naaqs-air-quality-index-fact-sheet.pdf
-  if (!Number.isFinite(pm25) || pm25 < 0)
-    return { score: '-', label: 'Sin datos válidos', color: 'secondary' };
+  if (!Number.isFinite(pm25) || pm25 < 0) return { score: '-', label: 'Sin datos válidos', color: 'secondary' };
   const c = Math.floor(pm25 * 10) / 10;
   const breakpoints = [
     { cLow: 0.0, cHigh: 9.0, iLow: 0, iHigh: 50, label: 'Buena', color: 'success' },
     { cLow: 9.1, cHigh: 35.4, iLow: 51, iHigh: 100, label: 'Moderada', color: 'warning' },
-    {
-      cLow: 35.5,
-      cHigh: 55.4,
-      iLow: 101,
-      iHigh: 150,
-      label: 'Dañina (Grupos sensibles)',
-      color: 'orange',
-    },
+    { cLow: 35.5, cHigh: 55.4, iLow: 101, iHigh: 150, label: 'Dañina (Grupos sensibles)', color: 'orange' },
     { cLow: 55.5, cHigh: 125.4, iLow: 151, iHigh: 200, label: 'Dañina', color: 'danger' },
     { cLow: 125.5, cHigh: 225.4, iLow: 201, iHigh: 300, label: 'Muy Dañina', color: 'purple' },
-    { cLow: 225.5, cHigh: 325.4, iLow: 301, iHigh: 500, label: 'Peligrosa', color: 'dark' },
+    { cLow: 225.5, cHigh: 325.4, iLow: 301, iHigh: 500, label: 'Peligrosa', color: 'dark' }
   ];
   for (let bp of breakpoints) {
     if (c >= bp.cLow && c <= bp.cHigh) {
-      const aqi = Math.round(
-        ((bp.iHigh - bp.iLow) / (bp.cHigh - bp.cLow)) * (c - bp.cLow) + bp.iLow,
-      ); //Calculo de AQI según la fórmula de interpolación lineal
+      const aqi = Math.round(((bp.iHigh - bp.iLow) / (bp.cHigh - bp.cLow)) * (c - bp.cLow) + bp.iLow); //Calculo de AQI según la fórmula de interpolación lineal
       return { score: aqi, label: bp.label, color: bp.color };
     }
   }
@@ -267,39 +223,25 @@ function calcularAQI_EPA(pm25) {
  */
 
 // ---------- Autenticación y Perfil ----------
-app.post(
-  '/api/register',
-  limitarPorIp(
-    limiteRegistroIp,
-    'Demasiadas solicitudes de registro desde esta red. Inténtalo más tarde.',
-  ),
-  async (req, res) => {
-    const { username, nombre_completo, email, password, rol_solicitado } = req.body;
-    if (!username || !nombre_completo || !password || password.length < 8)
-      return res.status(400).json({ error: 'Datos incompletos' });
-    if (!['Administrador', 'Visualizador'].includes(rol_solicitado))
-      return res.status(400).json({ error: 'Rol inválido' });
+app.post('/api/register', limitarPorIp(limiteRegistroIp, 'Demasiadas solicitudes de registro desde esta red. Inténtalo más tarde.'), async (req, res) => {
+  const { username, nombre_completo, email, password, rol_solicitado } = req.body;
+  if (!username || !nombre_completo || !password || password.length < 8) return res.status(400).json({ error: 'Datos incompletos' });
+  if (!['Administrador', 'Visualizador'].includes(rol_solicitado)) return res.status(400).json({ error: 'Rol inválido' });
 
-    try {
-      const hash = await bcrypt.hash(password, 10);
-      await pool.query(
-        `INSERT INTO usuario (username, nombre_completo, email, password_hash, rol_solicitado_id, estado)
+  try {
+    const hash = await bcrypt.hash(password, 10);
+    await pool.query(
+      `INSERT INTO usuario (username, nombre_completo, email, password_hash, rol_solicitado_id, estado)
        VALUES ($1, $2, $3, $4, (SELECT id FROM rol WHERE nombre = $5), 'pendiente')`,
-        [
-          username.trim(),
-          nombre_completo.trim(),
-          email ? email.trim() : null,
-          hash,
-          rol_solicitado,
-        ],
-      );
-      res.json({ ok: true, mensaje: 'Solicitud enviada.' });
-    } catch (e) {
-      if (e.code === '23505') return res.status(409).json({ error: 'Usuario o email ya existe' });
-      res.status(500).json({ error: 'Error del servidor' });
-    }
-  },
-);
+      [username.trim(), nombre_completo.trim(), email ? email.trim() : null, hash, rol_solicitado]
+    );
+    res.json({ ok: true, mensaje: 'Solicitud enviada.' });
+  } catch (e) {
+    if (e.code === '23505') return res.status(409).json({ error: 'Usuario o email ya existe' });
+    res.status(500).json({ error: 'Error del servidor' });
+  }
+});
+
 
 /**
  * @swagger
@@ -325,68 +267,43 @@ app.post(
  *         description: Cuenta pendiente, rechazada o inhabilitada
  */
 
-app.post(
-  '/api/login',
-  limitarPorIp(limiteLoginIp, 'Demasiados intentos de inicio de sesión. Inténtalo más tarde.'),
-  async (req, res) => {
-    const { username, password } = req.body || {};
-    const claveFallos = `${req.ip}|${String(username || '')
-      .trim()
-      .toLowerCase()}`;
-    const bloqueo = limiteLoginFallos.revisar(claveFallos);
-    if (!bloqueo.permitido) {
-      res.set('Retry-After', String(bloqueo.reintentarEn));
-      return res
-        .status(429)
-        .json({
-          error: 'Demasiados intentos fallidos. Espera unos minutos antes de volver a intentar.',
-          reintentar_en_s: bloqueo.reintentarEn,
-        });
-    }
-    try {
-      const { rows } = await pool.query(
-        `SELECT u.*, r.nombre AS rol FROM usuario u LEFT JOIN rol r ON r.id = u.rol_id WHERE u.username = $1`,
-        [username ? username.trim() : ''],
-      );
-      const u = rows[0];
-      if (!u || !(await bcrypt.compare(password || '', u.password_hash))) {
-        limiteLoginFallos.consumir(claveFallos);
-        return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
-      }
-      limiteLoginFallos.reiniciar(claveFallos);
-      if (u.estado === 'pendiente')
-        return res.status(403).json({ error: 'Cuenta pendiente de aprobación' });
-      if (u.estado === 'inactivo' || !u.activo)
-        return res.status(403).json({ error: 'Cuenta inhabilitada' });
-      if (u.estado === 'rechazado') return res.status(403).json({ error: 'Solicitud rechazada' });
 
-      const sid = crypto.randomUUID();
-      const token = jwt.sign(
-        { id: u.id, rol: u.rol, nombre: u.nombre_completo, sid },
-        process.env.JWT_SECRET,
-        { expiresIn: '8h' },
-      );
-      ultimaActividadSesion.set(sid, Date.now());
-      res.json({
-        token,
-        rol: u.rol,
-        nombre: u.nombre_completo,
-        inactividad_max_ms: INACTIVIDAD_MAX_MS,
-      });
-    } catch (e) {
-      res.status(500).json({ error: 'Error al iniciar sesión' });
+app.post('/api/login', limitarPorIp(limiteLoginIp, 'Demasiados intentos de inicio de sesión. Inténtalo más tarde.'), async (req, res) => {
+  const { username, password } = req.body || {};
+  const claveFallos = `${req.ip}|${String(username || '').trim().toLowerCase()}`;
+  const bloqueo = limiteLoginFallos.revisar(claveFallos);
+  if (!bloqueo.permitido) {
+    res.set('Retry-After', String(bloqueo.reintentarEn));
+    return res.status(429).json({ error: 'Demasiados intentos fallidos. Espera unos minutos antes de volver a intentar.', reintentar_en_s: bloqueo.reintentarEn });
+  }
+  try {
+    const { rows } = await pool.query(
+      `SELECT u.*, r.nombre AS rol FROM usuario u LEFT JOIN rol r ON r.id = u.rol_id WHERE u.username = $1`,
+      [username ? username.trim() : '']
+    );
+    const u = rows[0];
+    if (!u || !(await bcrypt.compare(password || '', u.password_hash))) {
+      limiteLoginFallos.consumir(claveFallos);
+      return res.status(401).json({ error: 'Usuario o contraseña incorrectos' });
     }
-  },
-);
+    limiteLoginFallos.reiniciar(claveFallos);
+    if (u.estado === 'pendiente') return res.status(403).json({ error: 'Cuenta pendiente de aprobación' });
+    if (u.estado === 'inactivo' || !u.activo) return res.status(403).json({ error: 'Cuenta inhabilitada' });
+    if (u.estado === 'rechazado') return res.status(403).json({ error: 'Solicitud rechazada' });
 
-setInterval(
-  () => {
-    const limite = Date.now() - INACTIVIDAD_MAX_MS * 2;
-    for (const [clave, t] of ultimaActividadSesion)
-      if (t < limite) ultimaActividadSesion.delete(clave);
-  },
-  5 * 60 * 1000,
-).unref();
+    const sid = crypto.randomUUID();
+    const token = jwt.sign({ id: u.id, rol: u.rol, nombre: u.nombre_completo, sid }, process.env.JWT_SECRET, { expiresIn: '8h' });
+    ultimaActividadSesion.set(sid, Date.now());
+    res.json({ token, rol: u.rol, nombre: u.nombre_completo, inactividad_max_ms: INACTIVIDAD_MAX_MS });
+  } catch (e) {
+    res.status(500).json({ error: 'Error al iniciar sesión' });
+  }
+});
+
+setInterval(() => {
+  const limite = Date.now() - INACTIVIDAD_MAX_MS * 2;
+  for (const [clave, t] of ultimaActividadSesion) if (t < limite) ultimaActividadSesion.delete(clave);
+}, 5 * 60 * 1000).unref();
 
 app.post('/api/sesion/actividad', auth, (req, res) => {
   ultimaActividadSesion.set(req.sesionId, Date.now());
@@ -405,7 +322,7 @@ app.get('/api/admin/solicitudes', auth, soloAdmin, async (req, res) => {
   try {
     const { rows } = await pool.query(
       `SELECT u.id, u.username, u.nombre_completo, u.email, u.creado_en, r.nombre AS rol_solicitado
-       FROM usuario u JOIN rol r ON r.id = u.rol_solicitado_id WHERE u.estado = 'pendiente' ORDER BY u.creado_en ASC`,
+       FROM usuario u JOIN rol r ON r.id = u.rol_solicitado_id WHERE u.estado = 'pendiente' ORDER BY u.creado_en ASC`
     );
     res.json(rows);
   } catch (e) {
@@ -447,18 +364,14 @@ app.post('/api/admin/solicitudes/:id/aprobar', auth, soloAdmin, async (req, res)
   try {
     await UsuarioService.aprobar(Number(req.params.id), req.body?.rol ?? null, req.user.id);
     res.json({ ok: true });
-  } catch (e) {
-    responderErrorUsuario(res, e);
-  }
+  } catch (e) { responderErrorUsuario(res, e); }
 });
 
 app.post('/api/admin/solicitudes/:id/rechazar', auth, soloAdmin, async (req, res) => {
   try {
     await UsuarioService.rechazar(Number(req.params.id), req.user.id);
     res.json({ ok: true });
-  } catch (e) {
-    responderErrorUsuario(res, e);
-  }
+  } catch (e) { responderErrorUsuario(res, e); }
 });
 
 /**
@@ -504,65 +417,39 @@ app.patch('/api/admin/usuarios/:id/rol', auth, soloAdmin, async (req, res) => {
   try {
     await UsuarioService.cambiarRol(Number(req.params.id), req.body?.rol, req.user.id);
     res.json({ ok: true, mensaje: 'Rol actualizado' });
-  } catch (e) {
-    responderErrorUsuario(res, e);
-  }
+  } catch (e) { responderErrorUsuario(res, e); }
 });
 
 app.post('/api/admin/usuarios/:id/inhabilitar', auth, soloAdmin, async (req, res) => {
   try {
-    await UsuarioService.inhabilitar(
-      Number(req.params.id),
-      req.body?.motivo ?? 'Inhabilitado por administrador',
-      req.user.id,
-    );
+    await UsuarioService.inhabilitar(Number(req.params.id), req.body?.motivo ?? 'Inhabilitado por administrador', req.user.id);
     res.json({ ok: true, mensaje: 'Usuario inhabilitado' });
-  } catch (e) {
-    responderErrorUsuario(res, e);
-  }
+  } catch (e) { responderErrorUsuario(res, e); }
 });
 
 app.post('/api/admin/usuarios/:id/reactivar', auth, soloAdmin, async (req, res) => {
   try {
     await UsuarioService.reactivar(Number(req.params.id), req.user.id);
     res.json({ ok: true, mensaje: 'Usuario reactivado' });
-  } catch (e) {
-    responderErrorUsuario(res, e);
-  }
+  } catch (e) { responderErrorUsuario(res, e); }
 });
 
 // ---------- Métricas y Dashboard ----------
 app.get('/api/admin/metricas-monitoreo', auth, soloAdmin, async (req, res) => {
   try {
-    const nodosQuery = await pool.query(
-      `SELECT COUNT(DISTINCT n.id)::int AS nodos_activos, COUNT(DISTINCT s.id)::int AS sensores_reales FROM nodo n LEFT JOIN sensor s ON s.nodo_id = n.id AND s.origen = 'real' AND s.activo = true WHERE n.estado = 'activo'`,
-    );
-    const simulacionesQuery = await pool.query(
-      `SELECT COUNT(DISTINCT s.id)::int AS sensores_simulados, COUNT(l.id)::int AS lecturas_recientes_simuladas FROM sensor s LEFT JOIN lectura_original l ON l.sensor_id = s.id AND l.recibido_en >= now() - INTERVAL '1 hour' WHERE s.origen = 'simulado' AND s.activo = true`,
-    );
-    res.json({
-      nodos_activos: nodosQuery.rows[0].nodos_activos || 0,
-      sensores_reales: nodosQuery.rows[0].sensores_reales || 0,
-      sensores_simulados: simulacionesQuery.rows[0].sensores_simulados || 0,
-      lecturas_simuladas: simulacionesQuery.rows[0].lecturas_recientes_simuladas || 0,
-    });
-  } catch (e) {
-    res.status(500).json({ error: 'Error interno' });
-  }
+    const nodosQuery = await pool.query(`SELECT COUNT(DISTINCT n.id)::int AS nodos_activos, COUNT(DISTINCT s.id)::int AS sensores_reales FROM nodo n LEFT JOIN sensor s ON s.nodo_id = n.id AND s.origen = 'real' AND s.activo = true WHERE n.estado = 'activo'`);
+    const simulacionesQuery = await pool.query(`SELECT COUNT(DISTINCT s.id)::int AS sensores_simulados, COUNT(l.id)::int AS lecturas_recientes_simuladas FROM sensor s LEFT JOIN lectura_original l ON l.sensor_id = s.id AND l.recibido_en >= now() - INTERVAL '1 hour' WHERE s.origen = 'simulado' AND s.activo = true`);
+    res.json({ nodos_activos: nodosQuery.rows[0].nodos_activos || 0, sensores_reales: nodosQuery.rows[0].sensores_reales || 0, sensores_simulados: simulacionesQuery.rows[0].sensores_simulados || 0, lecturas_simuladas: simulacionesQuery.rows[0].lecturas_recientes_simuladas || 0 });
+  } catch (e) { res.status(500).json({ error: 'Error interno' }); }
 });
 
 app.get('/api/admin/sitios-fuentes', auth, async (req, res) => {
   try {
-    const { rows } = await pool.query(
-      `SELECT si.nombre AS sitio, si.latitud, si.longitud, n.codigo AS nodo, n.estado, s.origen, s.modelo FROM sitio si LEFT JOIN nodo n ON n.sitio_id = si.id LEFT JOIN sensor s ON s.nodo_id = n.id`,
-    );
+    const { rows } = await pool.query(`SELECT si.nombre AS sitio, si.latitud, si.longitud, n.codigo AS nodo, n.estado, s.origen, s.modelo FROM sitio si LEFT JOIN nodo n ON n.sitio_id = si.id LEFT JOIN sensor s ON s.nodo_id = n.id`);
     res.json(rows);
-  } catch (e) {
-    res.status(500).json({ error: 'Error cargando sitios' });
-  }
+  } catch (e) { res.status(500).json({ error: 'Error cargando sitios' }); }
 });
 
-// Comparte la consulta entre administración y visualizador; este último combina fuentes.
 async function cargarParametros(req, res, combinar = false) {
   try {
     const { rows } = await pool.query(`SELECT v.codigo,v.nombre AS parametro,u.simbolo AS unidad,
@@ -575,86 +462,47 @@ async function cargarParametros(req, res, combinar = false) {
         WHERE sensor_id=s.id AND variable_id=v.id AND calidad='valida' ORDER BY medido_en DESC,id DESC LIMIT 1) l ON true
       LEFT JOIN evaluacion_muestra e ON v.codigo='PRES' AND e.sensor_id=s.id AND e.id_muestra=l.id_muestra
       WHERE s.activo ORDER BY s.id,v.id`);
-    for (const fila of rows.filter(
-      (r) => r.codigo === 'PRES' && r.modelo.trim().toUpperCase() === 'BME680',
-    )) {
+    for (const fila of rows.filter(r => r.codigo === 'PRES' && r.modelo.trim().toUpperCase() === 'BME680')) {
       rows.push({
-        ...fila,
-        codigo: 'ALT',
-        parametro: 'Altitud aproximada',
-        unidad: 'm',
-        ultima_medicion: fila.altitud,
-        ultima_fecha: fila.altitud == null ? null : fila.ultima_fecha,
+        ...fila, codigo: 'ALT', parametro: 'Altitud aproximada', unidad: 'm',
+        ultima_medicion: fila.altitud, ultima_fecha: fila.altitud == null ? null : fila.ultima_fecha
       });
     }
-    for (const [codigo, parametro, unidad] of [
-      ['PRES', 'Presión atmosférica', 'hPa'],
-      ['GAS', 'Resistencia de gas', 'Ω'],
-      ['ALT', 'Altitud aproximada', 'm'],
-    ]) {
-      if (!rows.some((r) => r.codigo === codigo))
-        rows.push({
-          codigo,
-          parametro,
-          unidad,
-          modelo: 'BME680',
-          origen: 'real',
-          ultima_medicion: null,
-          ultima_fecha: null,
-        });
+    for (const [codigo, parametro, unidad] of [['PRES', 'Presión atmosférica', 'hPa'], ['GAS', 'Resistencia de gas', 'Ω'], ['ALT', 'Altitud aproximada', 'm']]) {
+      if (!rows.some(r => r.codigo === codigo)) rows.push({
+        codigo, parametro, unidad, modelo: 'BME680',
+        origen: 'real', ultima_medicion: null, ultima_fecha: null
+      });
     }
     if (combinar) {
       const fusion = require('./services/fusionSensoresService');
-      return res.json([
-        ...rows.filter((r) => !fusion.fisico(r)),
-        ...(await fusion.mediciones(pool)),
-      ]);
+      return res.json([...rows.filter(r => !fusion.fisico(r)), ...await fusion.mediciones(pool)]);
     }
     res.json(rows);
-  } catch (e) {
-    res.status(500).json({ error: 'Error cargando parámetros' });
-  }
+  } catch (e) { res.status(500).json({ error: 'Error cargando parámetros' }); }
 }
 app.get('/api/admin/parametros', auth, (req, res) => cargarParametros(req, res));
 app.get('/api/visualizador/parametros', auth, (req, res) => cargarParametros(req, res, true));
 
 app.get('/api/visualizador/resumen', auth, async (req, res) => {
-  try {
-    return res.json(
-      await require('./services/seriesService').resumen(pool, calcularAQI_EPA, req.query),
-    );
-  } catch (e) {
-    return res
-      .status(e.status || 503)
-      .json({ error: e.status ? e.message : 'No se pudo calcular el indicador horario.' });
-  }
+  try { return res.json(await require('./services/seriesService').resumen(pool, calcularAQI_EPA, req.query)); }
+  catch (e) { return res.status(e.status || 503).json({ error: e.status ? e.message : 'No se pudo calcular el indicador horario.' }); }
 });
 
 // ------------Grafico y media semanal------------------
 
-// Promedio por hora de cada variable en las ultimas N horas
+
+// Promedio por hora de cada variable en las ultimas N horas 
 app.get('/api/visualizador/series', auth, async (req, res) => {
   const horas = Math.min(Math.max(parseInt(req.query.horas) || 24, 1), 168);
-  try {
-    return res.json(
-      await require('./services/seriesService').seriesVisualizador(pool, horas, req.query),
-    );
-  } catch (e) {
-    return res
-      .status(e.status || 503)
-      .json({ error: e.status ? e.message : 'No se pudo consultar la serie horaria.' });
-  }
+  try { return res.json(await require('./services/seriesService').seriesVisualizador(pool, horas, req.query)); }
+  catch (e) { return res.status(e.status || 503).json({ error: e.status ? e.message : 'No se pudo consultar la serie horaria.' }); }
 });
 
 // Promedio, mínimo y máximo de los últimos 7 días por variable
 app.get('/api/visualizador/semanal', auth, async (req, res) => {
-  try {
-    return res.json(await require('./services/seriesService').semanal(pool, req.query));
-  } catch (e) {
-    return res
-      .status(e.status || 503)
-      .json({ error: e.status ? e.message : 'No se pudo consultar el promedio semanal.' });
-  }
+  try { return res.json(await require('./services/seriesService').semanal(pool, req.query)); }
+  catch (e) { return res.status(e.status || 503).json({ error: e.status ? e.message : 'No se pudo consultar el promedio semanal.' }); }
 });
 
 const PORT = process.env.PORT || 3000;
@@ -675,12 +523,7 @@ iniciarClima(clima);
  *         description: No se pudo consultar el registro meteorológico.
  */
 app.get('/api/visualizador/clima', auth, async (req, res) => {
-  try {
-    res.set('Cache-Control', 'no-store').json(await clima.listar());
-  } catch {
-    res
-      .status(503)
-      .json({ error: 'No se pudo consultar el clima guardado. Se reintentará automáticamente.' });
-  }
+  try { res.set('Cache-Control', 'no-store').json(await clima.listar()); }
+  catch { res.status(503).json({ error: 'No se pudo consultar el clima guardado. Se reintentará automáticamente.' }); }
 });
 app.listen(PORT, () => console.log(`Servidor iniciado en http://localhost:${PORT}`));
