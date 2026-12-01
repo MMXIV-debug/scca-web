@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const td2 = document.createElement('td');
         td2.textContent = s.nodo_codigo;
         const td3 = document.createElement('td');
-        td3.textContent = `${s.modelo} · ${s.numero_serie} (${s.origen})`;
+        td3.textContent = `${s.modelo} · ${s.numero_serie} (${origenPresentado(s)})`;
         const td4 = document.createElement('td');
         td4.textContent = (s.variables || []).map((v) => `${v.codigo} (${v.simbolo})`).join(', ') || '—';
         const td5 = document.createElement('td');

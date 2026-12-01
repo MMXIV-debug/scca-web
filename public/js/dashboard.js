@@ -447,7 +447,7 @@ window.cargarTodo = async function() {
             <td class="fw-bold">${esc(d.sitio)}</td>
             <td>Lat: ${d.latitud}, Lon: ${d.longitud}</td>
             <td>${esc(d.nodo || '—')}</td>
-            <td>${d.fusion ? esc(describirFusion(d)) : d.origen === 'simulado' ? 'Simulado · Python' : 'Real'}</td>
+            <td>${d.fusion ? esc(describirFusion(d)) : esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? 'Simulado · Python' : 'Real'}</td>
             <td><span class="badge bg-success-subtle text-success">${esc(d.estado)}</span></td>
           </tr>
         `;
@@ -472,7 +472,7 @@ window.cargarTodo = async function() {
           <tr>
             <td class="fw-bold">${esc(d.parametro)}</td>
             <td>${esc(d.unidad)}</td>
-            <td>${d.fusion ? esc(describirFusion(d)) : d.origen === 'simulado' ? (d.codigo === 'PM1' ? 'Estimado · 70 % de PM2.5' : 'Simulado · Open-Meteo') : origenFisico(d)}</td>
+            <td>${d.fusion ? esc(describirFusion(d)) : esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? (d.codigo === 'PM1' ? 'Estimado · 70 % de PM2.5' : 'Simulado · Open-Meteo') : origenFisico(d)}</td>
             <td class="${d.ultima_medicion != null ? 'text-success fw-bold' : 'text-muted'}">${valor}<small class="d-block text-secondary">${d.ultima_fecha ? new Date(d.ultima_fecha).toLocaleString("es-BO", { timeZone: "America/La_Paz" }) : ""}</small></td>
           </tr>
         `;

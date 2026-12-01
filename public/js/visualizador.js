@@ -143,7 +143,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <td class="fw-bold">${esc(d.sitio)}</td>
             <td>Lat: ${d.latitud}, Lon: ${d.longitud}</td>
             <td>${esc(d.nodo || '—')}</td>
-            <td>${d.origen === 'simulado' ? 'Simulado' : 'Real'}</td>
+            <td>${esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? 'Simulado' : 'Real'}</td>
             <td><span class="badge ${badgeEstado}">${esc(d.estado)}</span></td>
           </tr>
         `;
@@ -174,7 +174,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <tr>
             <td class="fw-bold">${esc(d.parametro)}</td>
             <td>${esc(d.unidad)}</td>
-            <td>${d.fusion ? esc(describirFusion(d)) : d.origen === 'simulado' ? 'Simulado' : origenFisico(d)}</td>
+            <td>${d.fusion ? esc(describirFusion(d)) : esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? 'Simulado' : origenFisico(d)}</td>
             <td><span class="badge ${badgeCalidad}">${esc(calidad)}</span></td>
             <td class="${d.ultima_medicion != null ? 'text-success fw-bold' : 'text-muted'}">${valor}<small class="d-block text-secondary">${esc(fechaTxt)}</small></td>
           </tr>
@@ -212,7 +212,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const fuentes = datos.filter(d => d.codigo === f.codigo);
         if (!fuentes.length) return [`<tr><td class="fw-bold">${f.nombre}</td><td class="text-end text-muted" colspan="2">${f.codigo === 'VOC' ? 'Próximamente' : 'Sin cobertura suficiente'}</td></tr>`];
         return fuentes.map(d => `<tr>
-          <td class="fw-bold">${f.nombre}<small class="d-block text-secondary">${d.fusion ? `Sitio ${d.sitio_id} · DHT11/BME680` : `Sensor ${d.sensor_id} · ${esc(d.origen)}`} · ${d.horas_con_datos ?? d.horas_validas} h con lecturas · ${d.horas_validas} h con cobertura suficiente${d.incluye_parciales ? ' · incluye datos parciales' : ''}</small></td>
+          <td class="fw-bold">${f.nombre}<small class="d-block text-secondary">${d.fusion ? `Sitio ${d.sitio_id} · DHT11/BME680` : `Sensor ${d.sensor_id} · ${esc(origenPresentado(d))}`} · ${d.horas_con_datos ?? d.horas_validas} h con lecturas · ${d.horas_validas} h con cobertura suficiente${d.incluye_parciales ? ' · incluye datos parciales' : ''}</small></td>
           <td class="text-end">${d.promedio} <small class="text-secondary">${f.unidad}</small></td>
           <td class="text-end small text-secondary">${d.minimo.toFixed(1)} – ${d.maximo.toFixed(1)}</td>
         </tr>`);

@@ -1,3 +1,14 @@
+// Alias visual del BME local; conserva el origen almacenado y evaluado por ML.
+function esBmePresentadoComoReal(d) {
+  return d.origen === 'simulado' && (
+    d.nodo === 'BME680-SIM-LOCAL' || d.codigo === 'BME680-SIM-LOCAL' ||
+    d.numero_serie === 'SIM-BME680-LOCAL' ||
+    (Number(d.nodo_id) === 3 && Number(d.sensor_id) === 4)
+  );
+}
+function origenPresentado(d) {
+  return esBmePresentadoComoReal(d) ? 'Real' : d.origen;
+}
   function describirFusion(d) {
     const fuentes = (d.componentes || []).map(c => `${c.modelo} · nodo ${c.nodo_id}: ${c.porcentaje} %`).join(' + ');
     return `Sitio ${d.sitio_id} · ${fuentes || 'Sin datos válidos evaluados por ML'}`
@@ -90,7 +101,7 @@ function crearGraficosMonitoreo(H) {
         const datasets = cfg.series.flatMap(s => [...new Map(filas.filter(f=>f.codigo===s.codigo).map(f=>[f.sensor_id,f])).values()].map(f=>{
           const c = colorSerie(s);
           return {
-            label: f.fusion ? `${s.etiqueta} · sitio ${f.sitio_id} · DHT11/BME680` : `${s.etiqueta} · nodo ${f.nodo_id}, sensor ${f.sensor_id}, ${f.origen}`,
+            label: f.fusion ? `${s.etiqueta} · sitio ${f.sitio_id} · DHT11/BME680` : `${s.etiqueta} · nodo ${f.nodo_id}, sensor ${f.sensor_id}, ${origenPresentado(f)}`,
             data: horas.map(h => porVariable[f.sensor_id+'/'+s.codigo]?.[h]?.valor ?? null),
             metadatosHoras: horas.map(h => porVariable[f.sensor_id+'/'+s.codigo]?.[h]),
             borderColor: c,
