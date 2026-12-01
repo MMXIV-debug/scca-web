@@ -15,6 +15,22 @@ test('mediciones 50/50 y conservación de identidad de nodos separados', () => {
   assert.deepEqual(r.componentes.map(c => c.porcentaje), [50, 50]);
   assert.deepEqual(r.componentes.map(c => c.nodo_id), [1, 2]);
 });
+test('BME simulado respalda fuentes reales no utilizables y conserva su origen', () => {
+  const real = fila('BME680', 30, { ml_utilizable: false });
+  const simulado = fila('BME680', 24, { origen: 'simulado', sensor_id: 4, nodo_id: 3 });
+  const [r] = combinar([real, simulado], { actual: true, ahora });
+  assert.equal(r.valor, 24);
+  assert.equal(r.origen, 'simulado');
+  assert.equal(r.componentes[0].origen, 'simulado');
+  assert.equal(r.componentes[0].sensor_id, 4);
+});
+test('una lectura real vigente tiene prioridad sobre la fuente simulada', () => {
+  const simulado = fila('BME680', 24, { origen: 'simulado', sensor_id: 4, nodo_id: 3 });
+  const [r] = combinar([simulado, fila('BME680', 30)], { actual: true, ahora });
+  assert.equal(r.valor, 30);
+  assert.equal(r.origen, 'real');
+  assert.deepEqual(r.componentes.map(c => c.origen), ['real']);
+});
 test('respaldo 100% ante dato rechazado, antiguo, ausente, infinito o de unidad incorrecta', () => {
   for (const extra of [{ ml_utilizable: false }, { ultima_fecha: '2026-11-27T11:00:00Z' },
     { valor: null }, { valor: Infinity }, { unidad: '°F' }, { valor: 99 }]) {

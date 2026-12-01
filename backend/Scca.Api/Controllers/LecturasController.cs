@@ -162,7 +162,7 @@ public sealed class LecturasController(
                 nodoId = reader.GetInt32(2);
             }
 
-            var perfil = origen == "simulado" ? "contaminantes_simulados"
+            var perfil = origen == "simulado" && modelo == "PYTHON SCRIPT" ? "contaminantes_simulados"
                 : modelo == "DHT11" ? "dht11" : modelo == "BME680" ? "bme680" : null;
             if (perfil is null)
                 return (422, new { error = "Hardware sin perfil de ingesta definido." });

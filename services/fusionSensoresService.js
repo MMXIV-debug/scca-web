@@ -1,6 +1,6 @@
 // Solo se fusionan temperatura y humedad de los perfiles físicos DHT11 y BME680.
 const fisico = (r) =>
-  r.origen === 'real' &&
+  ['real', 'simulado'].includes(r.origen) &&
   ['DHT11', 'BME680'].includes(r.modelo?.trim().toUpperCase()) &&
   ['TEMP', 'HUM'].includes(r.codigo);
 
@@ -49,9 +49,11 @@ function combinar(filas, { actual = false, ahora = Date.now() } = {}) {
       );
     // Una fuente del mismo perfil puede compartir nodo con la mejor del otro perfil.
     // Buscar primero un par completo entre nodos, antes de activar el respaldo.
-    let elegidas = candidatas.slice(0, 1);
-    for (const primera of candidatas) {
-      const segunda = candidatas.find(
+    const reales = candidatas.filter((r) => r.origen === 'real');
+    const disponibles = reales.length ? reales : candidatas;
+    let elegidas = disponibles.slice(0, 1);
+    for (const primera of disponibles) {
+      const segunda = disponibles.find(
         (r) =>
           r.nodo_id !== primera.nodo_id &&
           r.modelo.trim().toUpperCase() !== primera.modelo.trim().toUpperCase(),
@@ -71,6 +73,7 @@ function combinar(filas, { actual = false, ahora = Date.now() } = {}) {
       sensor_id: r.sensor_id,
       nodo_id: r.nodo_id,
       modelo: r.modelo,
+      origen: r.origen,
       porcentaje: Math.round((pesos[i] / total) * 10000) / 100,
       valor: Number(r.valor),
       fecha: r.ultima_fecha,
@@ -82,7 +85,7 @@ function combinar(filas, { actual = false, ahora = Date.now() } = {}) {
       codigo: base.codigo,
       parametro: base.codigo === 'TEMP' ? 'Temperatura' : 'Humedad relativa',
       unidad: base.unidad,
-      origen: 'real',
+      origen: elegidas.length && elegidas.every((r) => r.origen === 'simulado') ? 'simulado' : 'real',
       modelo: 'DHT11/BME680',
       fusion: true,
       hora: base.hora,
@@ -124,7 +127,7 @@ async function mediciones(pool) {
     LEFT JOIN LATERAL (SELECT * FROM evaluacion_muestra em WHERE em.sensor_id=s.id
       ORDER BY em.medido_en DESC,em.id_muestra DESC LIMIT 1) e ON true
     LEFT JOIN lectura_original l ON l.sensor_id=s.id AND l.id_muestra=e.id_muestra AND l.variable_id=v.id
-    WHERE s.activo AND s.origen='real' AND upper(trim(s.modelo)) IN ('DHT11','BME680')
+    WHERE s.activo AND s.origen IN ('real','simulado') AND upper(trim(s.modelo)) IN ('DHT11','BME680')
       AND v.codigo IN ('TEMP','HUM')`);
   return combinar(rows, { actual: true });
 }

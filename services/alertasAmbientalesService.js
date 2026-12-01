@@ -84,7 +84,8 @@ async function comprobarAmbientales(
     }
     for (const s of sensores) {
       const perfil =
-        s.origen === 'simulado' ? 'contaminantes_simulados' : s.modelo.trim().toLowerCase();
+        s.origen === 'simulado' && s.modelo.trim().toUpperCase() === 'PYTHON SCRIPT'
+          ? 'contaminantes_simulados' : s.modelo.trim().toLowerCase();
       const intervalo =
         p.configuracion.intervalos_sensor?.[s.id] ||
         (s.origen === 'simulado' ? null : s.intervalo_muestreo_s);

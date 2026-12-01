@@ -118,7 +118,7 @@ public sealed class EvaluacionMlController(
                 origen = reader.GetString(2);
                 intervaloNodo = reader.GetInt32(3);
             }
-            var perfil = origen == "simulado" ? "contaminantes_simulados"
+            var perfil = origen == "simulado" && modelo == "PYTHON SCRIPT" ? "contaminantes_simulados"
                 : modelo == "DHT11" ? "dht11" : modelo == "BME680" ? "bme680" : null;
             if (perfil is null)
                 return UnprocessableEntity(new { error = "El sensor no tiene un perfil ML compatible." });

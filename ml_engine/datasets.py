@@ -26,9 +26,9 @@ def unidad_normalizada(unidad):
 
 def identificar_perfil(modelo, origen):
     modelo = modelo.strip().upper()
-    if origen == 'real' and modelo in ('DHT11', 'BME680'):
+    if origen in ('real', 'simulado') and modelo in ('DHT11', 'BME680'):
         return PERFILES[modelo.lower()]
-    if origen == 'simulado':
+    if origen == 'simulado' and modelo == 'PYTHON SCRIPT':
         return PERFILES['contaminantes_simulados']
     raise ValueError('Hardware/origen sin perfil definido; no se infiere por las lecturas disponibles.')
 

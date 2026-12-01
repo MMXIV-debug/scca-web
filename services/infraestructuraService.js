@@ -20,8 +20,8 @@ function normUnidad(s) {
 }
 
 function identificarPerfil(modelo, origen) {
-  if (origen === 'simulado') return 'contaminantes_simulados';
   const m = String(modelo || '').trim().toUpperCase();
+  if (origen === 'simulado' && m === 'PYTHON SCRIPT') return 'contaminantes_simulados';
   if (m === 'DHT11') return 'dht11';
   if (m === 'BME680') return 'bme680';
   return null;
