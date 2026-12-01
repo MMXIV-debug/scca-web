@@ -230,6 +230,7 @@ function crearClimaService(pool, { fetchApi = fetch, ahora = () => Date.now() } 
 }
 
 function iniciarClima(servicio) {
+  if (process.env.CLIMA_AUTO === 'false') return null;
   let preparado = false;
   async function ciclo() {
     try {

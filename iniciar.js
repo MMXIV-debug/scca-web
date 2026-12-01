@@ -6,6 +6,8 @@ const { once } = require('node:events');
 const { Client } = require('pg');
 
 process.chdir(__dirname);
+// Configuración privada de esta máquina; el entorno explícito tiene prioridad.
+require('dotenv').config({ path: path.join(__dirname, '.env.inicio.local'), quiet: true });
 require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
 const procesos = new Set();
@@ -105,6 +107,24 @@ async function iniciar() {
   if (!clave) throw new Error('Configura IOT_API_KEY en .env con la misma API_KEY del ESP32.');
   if (!process.env.JWT_SECRET) throw new Error('Falta JWT_SECRET en .env.');
   await Promise.all(puertos.map(puertoLibre));
+  if (process.env.PG_LOCAL_DATA && process.env.PG_LOCAL_CTL) {
+    const db = new URL(process.env.DATABASE_URL);
+    if (!['localhost', '127.0.0.1', '[::1]'].includes(db.hostname))
+      throw new Error('El arranque PostgreSQL local requiere DATABASE_URL local.');
+    const estado = ejecutar('comprobación de PostgreSQL local', process.env.PG_LOCAL_CTL,
+      ['status', '-D', process.env.PG_LOCAL_DATA], process.env, false);
+    const [codigoEstado] = await once(estado, 'exit');
+    if (codigoEstado !== 0) {
+      const pg = ejecutar('PostgreSQL local', process.env.PG_LOCAL_CTL,
+        ['start', '-D', process.env.PG_LOCAL_DATA, '-l', path.join(process.env.PG_LOCAL_DATA, 'inicio.log'), '-w'], process.env, false);
+      const [codigoPg] = await once(pg, 'exit');
+      if (codigoPg !== 0) throw new Error('No se pudo iniciar PostgreSQL local.');
+    }
+  }
+  const bmeActivo = process.env.SIMULADOR_BME_HABILITADO === 'true' && !process.argv.includes('--sin-bme');
+  const sensorBme = Number(process.env.SIMULADOR_BME_SENSOR_ID);
+  if (bmeActivo && (!Number.isSafeInteger(sensorBme) || sensorBme <= 0))
+    throw new Error('Configura SIMULADOR_BME_SENSOR_ID para el sensor BME simulado.');
   for (let intento = 1; intento <= 3; intento++) {
     const cliente = new Client({
       connectionString: process.env.DATABASE_URL,
@@ -149,15 +169,36 @@ async function iniciar() {
     connectionString: process.env.DATABASE_URL,
     connectionTimeoutMillis: 5000,
   });
+  let nodoBme;
   try {
     await esquema.connect();
     await esquema.query('SELECT admin_principal, administrador_desde FROM usuario LIMIT 0');
-  } catch {
+    if (bmeActivo) {
+      const { rows } = await esquema.query(`SELECT s.id,s.nodo_id FROM sensor s JOIN nodo n ON n.id=s.nodo_id
+        WHERE s.id=$1 AND s.activo AND s.origen='simulado' AND upper(trim(s.modelo))='BME680'
+        AND n.intervalo_muestreo_s=60 AND
+        (SELECT count(DISTINCT v.codigo) FROM sensor_variable sv JOIN variable v ON v.id=sv.variable_id
+         WHERE sv.sensor_id=s.id AND v.codigo IN ('TEMP','HUM','PRES','GAS'))=4`, [sensorBme]);
+      if (!rows.length) throw new Error('BME_CONFIG');
+      nodoBme = rows[0].nodo_id;
+    }
+  } catch (error) {
+    if (error.message === 'BME_CONFIG') throw new Error('El sensor BME simulado no está activo o no tiene las cuatro variables y un intervalo de 60 segundos.');
     throw new Error(
       'Falta preparar el esquema de usuarios. Revisa la conexión y aplica db/03_jerarquia_admin.sql con el propietario de las tablas.',
     );
   } finally {
     await esquema.end();
+  }
+  if (bmeActivo) {
+    const directorio = process.env.ML_REGISTRO_DIR || path.join(__dirname, 'ml_engine/registro_modelos_demo');
+    let registro;
+    try { registro = JSON.parse(fs.readFileSync(path.join(directorio, 'registro.json'), 'utf8')); }
+    catch { throw new Error('Falta el registro ML para iniciar el BME de demostración. Revisa ML_REGISTRO_DIR.'); }
+    const version = registro.activos?.[`nodo_${nodoBme}/sensor_${sensorBme}/bme680/anomalias/TEMP`];
+    const modelo = registro.modelos?.[version];
+    if (!modelo?.artefacto || !fs.existsSync(path.join(directorio, modelo.artefacto)))
+      throw new Error('Falta un detector activo con su archivo para este nodo y sensor BME.');
   }
 
   const entorno = {
@@ -166,9 +207,10 @@ async function iniciar() {
     ASPNETCORE_ENVIRONMENT: 'Development',
     SIMULADOR_API_URL: `http://127.0.0.1:${api}/api/lecturas`,
     Iot__ApiKey: clave,
+    IOT_API_KEY: clave,
     Ml__BaseUrl: `http://127.0.0.1:${ml}/`,
   };
-  const salida = path.join(__dirname, 'backend/Scca.Api/bin/iniciador');
+  const salida = path.join(__dirname, `backend/Scca.Api/bin/iniciador-${api}`);
   const compilacion = ejecutar(
     'compilación de la API',
     'dotnet',
@@ -216,8 +258,21 @@ async function iniciar() {
   );
   // El proveedor de demostración no determina la disponibilidad del sistema.
   // Su bucle maneja fallos y reintenta; no se exige una inserción para abrir la web.
-  if (!process.argv.includes('--sin-simulador') && process.env.SIMULADOR_HABILITADO !== 'false') {
-    ejecutar('simulador continuo', python, ['-u', 'python/simulador.py'], entorno, true, false);
+  const contaminantesActivo = !process.argv.includes('--sin-simulador') && process.env.SIMULADOR_HABILITADO !== 'false';
+  if (contaminantesActivo || bmeActivo) {
+    try {
+      await esperar(`http://127.0.0.1:${ml}/openapi.json`, async r => !!(await r.json()).paths);
+    } catch {
+      if (bmeActivo) throw new Error('ML no quedó disponible; se detiene el ensayo BME para evitar enviar muestras sin evaluación.');
+      console.warn('ML todavía no está disponible; el simulador esperará al próximo arranque para evitar enviar sin evaluación.');
+      return;
+    }
+    if (contaminantesActivo)
+      ejecutar('simulador continuo', python, ['-u', 'python/simulador.py'], entorno, true, false);
+    if (bmeActivo)
+      ejecutar('BME680 de demostración', python,
+        ['-u', 'python/simulador_bme680.py', '--sensor-id', String(sensorBme), '--api', `http://127.0.0.1:${api}`, '--intervalo-s', '60'],
+        entorno);
   }
   if (!process.argv.includes('--sin-navegador')) {
     const comando =
