@@ -11,6 +11,7 @@ function base(horasValidas, ultima = { medido_en: new Date(), valor: 0, unidad: 
         valor: i < horasValidas ? 10 : null,
       })) };
       if (sql.includes('sitios_definidos')) return { rows: [{ sitios_definidos: 1, nodos_ubicados: 1 }] };
+      if (sql.includes('GROUP BY s.id,s.nodo_id,s.origen')) return { rows: ultima ? [{ sensor_id: 1, nodo_id: 1, origen: 'simulado' }] : [] };
       if (sql.includes('ORDER BY l.medido_en')) {
         assert.match(sql, /v.codigo='PM25'/);
         return { rows: ultima ? [ultima] : [] };
@@ -20,13 +21,16 @@ function base(horasValidas, ultima = { medido_en: new Date(), valor: 0, unidad: 
   };
 }
 
-test('ICA: muestra la última concentración, incluso cero, sin inventar un índice con cobertura insuficiente', async () => {
-  const r = await resumen(base(17), () => assert.fail('No debe calcular AQI'), {});
-  assert.equal(r.ica_score, '-');
+test('ICA: muestra una estimación identificada si faltan horas completas', async () => {
+  const r = await resumen(base(17), valor => {
+    assert.equal(valor, 0);
+    return { score: 0, label: 'Buena', color: 'success' };
+  }, {});
+  assert.equal(r.ica_score, 0);
+  assert.equal(r.ica_estimado, true);
   assert.equal(r.ultima_pm25.valor, 0);
   assert.equal(r.horas_requeridas, 18);
-  assert.match(r.motivo, /17 de 18/);
-  assert.match(r.motivo, /3 intervalos/);
+  assert.match(r.motivo, /Estimación orientativa/);
 });
 
 test('ICA: calcula con 18 horas válidas y una lectura reciente de PM2.5', async () => {
@@ -40,8 +44,9 @@ test('ICA: calcula con 18 horas válidas y una lectura reciente de PM2.5', async
 
 test('ICA: conserva la última lectura y explica si está desactualizada', async () => {
   const r = await resumen(base(24, { medido_en: new Date(Date.now() - 7200000), valor: 12, unidad: 'µg/m³' }),
-    () => assert.fail('No debe calcular AQI'), {});
-  assert.equal(r.ica_estado, 'Datos desactualizados');
+    () => ({ score: 55, label: 'Moderada', color: 'warning' }), {});
+  assert.equal(r.ica_score, 55);
+  assert.equal(r.ica_estimado, true);
   assert.equal(r.ultima_pm25.valor, 12);
 });
 

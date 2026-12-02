@@ -84,14 +84,17 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (datos.ica_score !== '-') {
         kpiIca.innerHTML = `
             <div class="d-flex align-items-center gap-2">
-              <span class="fs-4 fw-bold">${datos.ica_score} AQI</span>
+              <span class="fs-4 fw-bold">${datos.ica_score} AQI${datos.ica_estimado ? ' estimado' : ''}</span>
               <span class="badge bg-${datos.ica_color} p-2" style="font-size: 0.95em;">${datos.ica_estado}</span>
             </div>
           `;
       } else {
         kpiIca.innerHTML = `<span class="badge bg-secondary p-2">${esc(datos.ica_estado)}</span>`;
       }
-      const detalle = document.createElement('small'); detalle.className = 'd-block text-secondary mt-1'; detalle.textContent = `PM2.5 · últimas 24 horas completas · ${datos.horas_validas}/24 horas válidas` + (datos.fuente ? ` · nodo ${datos.fuente.nodo_id}, sensor ${datos.fuente.sensor_id}, ${datos.fuente.origen}` : '') + ' · sin calibración física validada'; kpiIca.append(detalle);
+      const detalle = document.createElement('small'); detalle.className = 'd-block text-secondary mt-1'; detalle.textContent = (datos.ica_estimado
+        ? `PM2.5 · ${datos.muestras_utilizadas} lecturas disponibles desde ${new Date(datos.periodo_inicio).toLocaleString('es-BO', { timeZone: 'America/La_Paz' })}`
+        : `PM2.5 · últimas 24 horas completas · ${datos.horas_validas}/24 horas válidas`)
+        + (datos.fuente ? ` · nodo ${datos.fuente.nodo_id}, sensor ${datos.fuente.sensor_id}` : '') + ' · sin calibración física validada'; kpiIca.append(detalle);
       if (datos.ultima_pm25) {
         const lectura = document.createElement('div');
         lectura.className = 'fs-6 mt-2';
@@ -142,7 +145,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           <tr>
             <td class="fw-bold">${esc(d.sitio)}</td>
             <td>Lat: ${d.latitud}, Lon: ${d.longitud}</td>
-            <td>${esc(d.nodo || '—')}</td>
+            <td>${esc(nombrePresentado(d.nodo || '—',d))}</td>
             <td>${esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? 'Simulado' : 'Real'}</td>
             <td><span class="badge ${badgeEstado}">${esc(d.estado)}</span></td>
           </tr>
@@ -165,7 +168,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         tb.innerHTML = '<tr><td colspan="5" class="text-center text-secondary py-3">Sin datos registrados.</td></tr>';
         return;
       }
-      datos.forEach(d => {
+      parametrosParaPanel(datos).forEach(d => {
         const valor = d.ultima_medicion != null ? parseFloat(d.ultima_medicion).toFixed(2) : 'Sin datos';
         const calidad = d.ultima_medicion != null ? (d.calidad || 'valida') : 'sin_datos';
         const badgeCalidad = calidad === 'valida' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary';

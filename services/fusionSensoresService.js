@@ -125,6 +125,7 @@ async function mediciones(pool) {
     JOIN sensor_variable sv ON sv.sensor_id=s.id JOIN variable v ON v.id=sv.variable_id
     JOIN unidad u ON u.id=v.unidad_id
     LEFT JOIN LATERAL (SELECT * FROM evaluacion_muestra em WHERE em.sensor_id=s.id
+      AND em.estado='evaluado_demo' AND em.es_anomalia=false AND em.modelo_version IS NOT NULL
       ORDER BY em.medido_en DESC,em.id_muestra DESC LIMIT 1) e ON true
     LEFT JOIN lectura_original l ON l.sensor_id=s.id AND l.id_muestra=e.id_muestra AND l.variable_id=v.id
     WHERE s.activo AND s.origen IN ('real','simulado') AND upper(trim(s.modelo)) IN ('DHT11','BME680')

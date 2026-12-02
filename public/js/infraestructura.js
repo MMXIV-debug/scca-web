@@ -70,11 +70,11 @@ document.addEventListener('DOMContentLoaded', () => {
       for (const s of d.sensores) {
         const tr = document.createElement('tr');
         const td1 = document.createElement('td');
-        td1.textContent = `#${s.id} · ${s.codigo}` + (s.reemplaza_a ? ` (reemplaza #${s.reemplaza_a})` : '');
+        td1.textContent = `#${s.id} · ${nombrePresentado(s.codigo,s)}` + (s.reemplaza_a ? ` (reemplaza #${s.reemplaza_a})` : '');
         const td2 = document.createElement('td');
-        td2.textContent = s.nodo_codigo;
+        td2.textContent = nombrePresentado(s.nodo_codigo,s);
         const td3 = document.createElement('td');
-        td3.textContent = `${s.modelo} · ${s.numero_serie} (${origenPresentado(s)})`;
+        td3.textContent = `${s.modelo} · ${nombrePresentado(s.numero_serie,s)} (${origenPresentado(s)})`;
         const td4 = document.createElement('td');
         td4.textContent = (s.variables || []).map((v) => `${v.codigo} (${v.simbolo})`).join(', ') || '—';
         const td5 = document.createElement('td');

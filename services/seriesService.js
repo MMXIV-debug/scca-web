@@ -92,7 +92,7 @@ async function semanal(pool, q) {
     horas_con_datos: valores.length,
   }));
 }
-// Calcula el indicador de PM2.5 cuando hay cobertura suficiente y una lectura reciente.
+// Calcula el índice de 24 h cuando corresponde; si falta cobertura, ofrece una estimación histórica.
 async function resumen(pool, calcular, q) {
   const p = await vigente(pool),
     rows = (await horas(pool, 24, q)).filter((r) => r.codigo === 'PM25'),
@@ -103,6 +103,7 @@ async function resumen(pool, calcular, q) {
   }
   const fuente = [...fuentes.values()].sort(
     (a, b) =>
+      b.valores.length - a.valores.length ||
       (a.origen === 'real' ? 0 : 1) - (b.origen === 'real' ? 0 : 1) || a.sensor_id - b.sensor_id,
   )[0];
   const datos = {
@@ -163,6 +164,47 @@ async function resumen(pool, calcular, q) {
     } else if (fuente.valores.length >= datos.horas_requeridas) {
       datos.ica_estado = 'Datos desactualizados';
       datos.motivo = 'Falta una lectura válida de PM2.5 recibida en la última hora.';
+    }
+  }
+  if (datos.ica_score === '-') {
+    const filtro = filtros(q);
+    const { rows: fuentesHistoricas } = await pool.query(
+      `SELECT s.id AS sensor_id,s.nodo_id,s.origen,MAX(l.medido_en) AS ultima
+       FROM sensor s JOIN nodo n ON n.id=s.nodo_id
+       JOIN lectura_original l ON l.sensor_id=s.id
+       JOIN variable v ON v.id=l.variable_id
+       WHERE s.activo AND l.calidad='valida' AND v.codigo='PM25'
+         AND ($1::int IS NULL OR s.id=$1) AND ($2::int IS NULL OR s.nodo_id=$2)
+         AND ($3::int IS NULL OR n.sitio_id=$3)
+       GROUP BY s.id,s.nodo_id,s.origen ORDER BY ultima DESC LIMIT 1`,
+      [filtro.sensorId || null, filtro.nodoId || null, filtro.sitioId || null],
+    );
+    if (fuentesHistoricas.length) {
+      const elegida = fuentesHistoricas[0];
+      const { rows: muestras } = await pool.query(
+        `SELECT l.valor::float AS valor,l.medido_en,u.simbolo AS unidad
+         FROM lectura_original l JOIN variable v ON v.id=l.variable_id
+         JOIN unidad u ON u.id=v.unidad_id
+         WHERE l.sensor_id=$1 AND l.calidad='valida' AND v.codigo='PM25'
+         ORDER BY l.medido_en DESC,l.id DESC LIMIT 96`,
+        [elegida.sensor_id],
+      );
+      const validas = muestras.filter((m) => Number.isFinite(Number(m.valor)) && Number(m.valor) >= 0);
+      if (validas.length) {
+        const promedio = validas.reduce((suma, m) => suma + Number(m.valor), 0) / validas.length;
+        const resultado = calcular(promedio);
+        Object.assign(datos, {
+          ica_score: resultado.score,
+          ica_estado: resultado.label,
+          ica_color: resultado.color,
+          ica_estimado: true,
+          muestras_utilizadas: validas.length,
+          periodo_inicio: validas.at(-1).medido_en,
+          ultima_pm25: validas[0],
+          fuente: { sensor_id: elegida.sensor_id, nodo_id: elegida.nodo_id, origen: elegida.origen },
+          motivo: 'Estimación orientativa con las últimas lecturas disponibles. La cobertura o vigencia no permite calcular el índice de 24 horas.',
+        });
+      }
     }
   }
   return { ...counts, ...datos };

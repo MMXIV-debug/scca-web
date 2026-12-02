@@ -88,8 +88,9 @@ test('servicios de series y media semanal consumen una sola serie combinada por 
   assert.equal(rows[0].valor, 22);
   assert.equal((await semanal(pool, { sensorId: 1 }))[0].promedio, 22);
 });
-test('mediciones consulta la evaluación más reciente, incluso si fue rechazada', async () => {
+test('mediciones conserva la última lectura aceptada cuando una posterior cae en cuarentena', async () => {
   const rows = await mediciones({ async query(sql) {
+    assert.match(sql, /em\.estado='evaluado_demo' AND em\.es_anomalia=false AND em\.modelo_version IS NOT NULL/);
     assert.match(sql, /ORDER BY em.medido_en DESC,em.id_muestra DESC LIMIT 1/);
     assert.match(sql, /l.id_muestra=e.id_muestra/);
     assert.match(sql, /n.estado='activo'/);

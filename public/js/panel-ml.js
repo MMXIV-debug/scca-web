@@ -314,7 +314,7 @@ async function inicializarPanelMl(root) {
     for (const s of sensores) {
       const input = campo(
         form,
-        `Intervalo del sensor ${s.id} · ${s.modelo} · ${s.origen} (segundos)`,
+        `Intervalo del sensor ${s.id} · ${s.modelo} · ${origenPresentado(s)} (segundos)`,
         'number',
         p.configuracion.intervalos_sensor?.[s.id] ||
           (s.origen === 'simulado' ? 900 : s.intervalo_muestreo_s),
@@ -530,7 +530,7 @@ async function inicializarPanelMl(root) {
     const sensor = campo(form, 'Sensor', 'select');
     opciones(
       sensor,
-      sensores.filter((s) => s.activo).map((s) => [s.id, `${s.id} · ${s.modelo} · ${s.origen}`]),
+      sensores.filter((s) => s.activo).map((s) => [s.id, `${s.id} · ${s.modelo} · ${origenPresentado(s)}`]),
     );
     const proposito = campo(form, 'Propósito', 'select');
     opciones(proposito, [
@@ -663,11 +663,16 @@ async function inicializarPanelMl(root) {
         $('filtro'),
         'Desde (hora local)',
         'datetime-local',
-        local(new Date(Date.now() - 7 * 86400000)),
+        local(new Date(Date.now() - 30 * 86400000)),
       );
       hasta = campo($('filtro'), 'Hasta (hora local)', 'datetime-local', local(new Date()));
       desde.required = hasta.required = true;
-      $('mensaje').textContent = 'Indica el sensor y el periodo.';
+      for (const sensor of sensores.filter((s) => s.activo)) {
+        $('sensor').value = String(sensor.id);
+        await cargar();
+        if (pagina.length) break;
+      }
+      if (!sensores.some((s) => s.activo)) $('mensaje').textContent = 'No hay sensores activos para consultar.';
     } else await cargar();
   } catch (e) {
     $('mensaje').textContent = e.message;

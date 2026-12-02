@@ -446,7 +446,7 @@ window.cargarTodo = async function() {
           <tr>
             <td class="fw-bold">${esc(d.sitio)}</td>
             <td>Lat: ${d.latitud}, Lon: ${d.longitud}</td>
-            <td>${esc(d.nodo || '—')}</td>
+            <td>${esc(nombrePresentado(d.nodo || '—',d))}</td>
             <td>${d.fusion ? esc(describirFusion(d)) : esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? 'Simulado · Python' : 'Real'}</td>
             <td><span class="badge bg-success-subtle text-success">${esc(d.estado)}</span></td>
           </tr>
@@ -466,7 +466,7 @@ window.cargarTodo = async function() {
       if(!tb) return;
 
       tb.innerHTML = '';
-      datos.forEach(d => {
+      parametrosParaPanel(datos).forEach(d => {
         const valor = d.ultima_medicion != null ? parseFloat(d.ultima_medicion).toFixed(2) : 'Sin datos';
         tb.innerHTML += `
           <tr>

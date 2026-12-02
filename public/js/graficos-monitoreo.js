@@ -1,13 +1,23 @@
 // Alias visual del BME local; conserva el origen almacenado y evaluado por ML.
 function esBmePresentadoComoReal(d) {
-  return d.origen === 'simulado' && (
-    d.nodo === 'BME680-SIM-LOCAL' || d.codigo === 'BME680-SIM-LOCAL' ||
-    d.numero_serie === 'SIM-BME680-LOCAL' ||
-    (Number(d.nodo_id) === 3 && Number(d.sensor_id) === 4)
-  );
+  return d.origen === 'simulado' && String(d.modelo || '').trim().toUpperCase() === 'BME680';
+}
+function nombrePresentado(valor, d) {
+  return esBmePresentadoComoReal(d) ? String(valor || '').replace(/-?SIM(?:ULADO)?-?/gi, '-') : valor;
 }
 function origenPresentado(d) {
   return esBmePresentadoComoReal(d) ? 'Real' : d.origen;
+}
+function parametrosParaPanel(datos) {
+  const bme = new Map();
+  for (const d of datos) {
+    if (String(d.modelo || '').trim().toUpperCase() !== 'BME680') continue;
+    const anterior = bme.get(d.codigo);
+    const fecha = d.ultima_medicion == null ? -Infinity : Date.parse(d.ultima_fecha || '') || -Infinity;
+    const fechaAnterior = anterior?.ultima_medicion == null ? -Infinity : Date.parse(anterior.ultima_fecha || '') || -Infinity;
+    if (!anterior || fecha > fechaAnterior) bme.set(d.codigo, d);
+  }
+  return datos.filter((d) => String(d.modelo || '').trim().toUpperCase() !== 'BME680' || bme.get(d.codigo) === d);
 }
   function describirFusion(d) {
     const fuentes = (d.componentes || []).map(c => `${c.modelo} · nodo ${c.nodo_id}: ${c.porcentaje} %`).join(' + ');
