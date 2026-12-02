@@ -122,7 +122,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       const badge = document.getElementById('badge-sitios');
       if (badge) {
-        const nodos = new Set(datos.map(fila => fila.nodo).filter(Boolean));
+        const nodos = new Set(datos.map(fila => fila.nodo_id || fila.nodo).filter(Boolean));
         badge.textContent = nodos.size === 1 ? '1 nodo ubicado' : `${nodos.size} nodos ubicados`;
       }
 
@@ -147,7 +147,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             <td>Lat: ${d.latitud}, Lon: ${d.longitud}</td>
             <td>${esc(nombrePresentado(d.nodo || '—',d))}</td>
             <td>${esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? 'Simulado' : 'Real'}</td>
-            <td><span class="badge ${badgeEstado}">${esc(d.estado)}</span></td>
+            <td><span class="badge ${badgeEstado}">${esc(d.estado === 'sin_datos' ? 'Sin datos recientes' : d.estado)}</span></td>
           </tr>
         `;
       });
@@ -169,17 +169,20 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
       parametrosParaPanel(datos).forEach(d => {
-        const valor = d.ultima_medicion != null ? parseFloat(d.ultima_medicion).toFixed(2) : 'Sin datos';
+        const valor = d.ultima_medicion != null ? parseFloat(d.ultima_medicion).toFixed(2)
+          : d.fusion ? 'Sin datos recientes' : 'Sin datos';
+        const edad = Date.now() - Date.parse(d.ultima_fecha || '');
+        const reciente = Number.isFinite(edad) && edad >= 0 && edad <= 30 * 60 * 1000;
         const calidad = d.ultima_medicion != null ? (d.calidad || 'valida') : 'sin_datos';
         const badgeCalidad = calidad === 'valida' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary';
-        const fechaTxt = d.ultima_fecha ? `${new Date(d.ultima_fecha).toLocaleString("es-BO", { timeZone: "America/La_Paz" })} · ${formatearAntiguedad(d.ultima_fecha)}` : 'Sin fecha';
+        const fechaTxt = d.ultima_fecha ? `${new Date(d.ultima_fecha).toLocaleString("es-BO", { timeZone: "America/La_Paz" })} · ${formatearAntiguedad(d.ultima_fecha)}${reciente ? '' : ' · lectura desactualizada'}` : 'Sin fecha';
         tb.innerHTML += `
           <tr>
             <td class="fw-bold">${esc(d.parametro)}</td>
             <td>${esc(d.unidad)}</td>
             <td>${d.fusion ? esc(describirFusion(d)) : esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? 'Simulado' : origenFisico(d)}</td>
             <td><span class="badge ${badgeCalidad}">${esc(calidad)}</span></td>
-            <td class="${d.ultima_medicion != null ? 'text-success fw-bold' : 'text-muted'}">${valor}<small class="d-block text-secondary">${esc(fechaTxt)}</small></td>
+            <td class="${d.ultima_medicion != null && reciente ? 'text-success fw-bold' : 'text-muted'}">${valor}<small class="d-block text-secondary">${esc(fechaTxt)}</small></td>
           </tr>
         `;
       });

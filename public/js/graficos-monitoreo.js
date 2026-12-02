@@ -21,7 +21,7 @@ function parametrosParaPanel(datos) {
 }
   function describirFusion(d) {
     const fuentes = (d.componentes || []).map(c => `${c.modelo} · nodo ${c.nodo_id}: ${c.porcentaje} %`).join(' + ');
-    return `Sitio ${d.sitio_id} · ${fuentes || 'Sin datos válidos evaluados por ML'}`
+    return `Sitio ${d.sitio_id} · ${fuentes || 'Sin lecturas vigentes aceptadas por ML'}`
       + (d.estado_fusion === 'respaldo' ? ' · respaldo' : '');
   }
 

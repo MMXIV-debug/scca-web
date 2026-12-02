@@ -304,17 +304,18 @@ window.cargarTodo = async function() {
       const kpiSim = document.getElementById('kpi-simulaciones');
 
       if (kpiFuentes) {
-        const textoNodo = d.nodos_activos === 1 ? 'nodo' : 'nodos';
+        const nodosFisicos = d.nodos_fisicos ?? d.nodos_activos ?? 0;
+        const textoNodo = nodosFisicos === 1 ? 'nodo' : 'nodos';
         const textoSensor = d.sensores_reales === 1 ? 'sensor' : 'sensores';
-        kpiFuentes.textContent = `${d.nodos_activos} ${textoNodo} / ${d.sensores_reales} ${textoSensor}`;
+        kpiFuentes.textContent = `${nodosFisicos} ${textoNodo} / ${d.sensores_reales} ${textoSensor}`;
       }
 
       if (kpiSim) {
         if (d.sensores_simulados > 0) {
-          const textoEj = d.sensores_simulados === 1 ? 'ejecución activa' : 'ejecuciones activas';
-          kpiSim.textContent = `${d.sensores_simulados} ${textoEj}`;
+          const textoFuente = d.sensores_simulados === 1 ? 'fuente registrada' : 'fuentes registradas';
+          kpiSim.textContent = `${d.sensores_simulados} ${textoFuente}`;
         } else {
-          kpiSim.textContent = '0 activas';
+          kpiSim.textContent = '0 fuentes registradas';
         }
       }
     } catch (err) {
@@ -429,7 +430,7 @@ window.cargarTodo = async function() {
       const r = await fetch('/api/admin/sitios-fuentes', { headers: H });
       if (!r.ok) return;
       const datos = await r.json();
-      document.getElementById('badge-sitios').textContent = `${new Set(datos.map(d=>d.nodo).filter(Boolean)).size} nodos ubicados`;
+      document.getElementById('badge-sitios').textContent = `${new Set(datos.map(d=>d.nodo_id || d.nodo).filter(Boolean)).size} nodos ubicados`;
       
       // Asume que tienes un <tbody> con id="filas-sitios"
       const tb = document.getElementById('filas-sitios'); 
@@ -442,13 +443,16 @@ window.cargarTodo = async function() {
       }
 
       datos.forEach(d => {
+        const badgeEstado = d.estado === 'activo' ? 'bg-success-subtle text-success'
+          : d.estado === 'sin_datos' ? 'bg-danger-subtle text-danger'
+            : 'bg-warning-subtle text-warning-emphasis';
         tb.innerHTML += `
           <tr>
             <td class="fw-bold">${esc(d.sitio)}</td>
             <td>Lat: ${d.latitud}, Lon: ${d.longitud}</td>
             <td>${esc(nombrePresentado(d.nodo || '—',d))}</td>
             <td>${d.fusion ? esc(describirFusion(d)) : esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? 'Simulado · Python' : 'Real'}</td>
-            <td><span class="badge bg-success-subtle text-success">${esc(d.estado)}</span></td>
+            <td><span class="badge ${badgeEstado}">${esc(d.estado === 'sin_datos' ? 'Sin datos recientes' : d.estado)}</span></td>
           </tr>
         `;
       });
@@ -467,13 +471,20 @@ window.cargarTodo = async function() {
 
       tb.innerHTML = '';
       parametrosParaPanel(datos).forEach(d => {
-        const valor = d.ultima_medicion != null ? parseFloat(d.ultima_medicion).toFixed(2) : 'Sin datos';
+        const valor = d.ultima_medicion != null ? parseFloat(d.ultima_medicion).toFixed(2)
+          : d.fusion ? 'Sin datos recientes' : 'Sin datos';
+        const edad = Date.now() - Date.parse(d.ultima_fecha || '');
+        const reciente = Number.isFinite(edad) && edad >= 0 && edad <= 30 * 60 * 1000;
+        const fecha = d.ultima_fecha
+          ? new Date(d.ultima_fecha).toLocaleString('es-BO', { timeZone: 'America/La_Paz' })
+            + (reciente ? '' : ' · lectura desactualizada')
+          : '';
         tb.innerHTML += `
           <tr>
             <td class="fw-bold">${esc(d.parametro)}</td>
             <td>${esc(d.unidad)}</td>
             <td>${d.fusion ? esc(describirFusion(d)) : esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? (d.codigo === 'PM1' ? 'Estimado · 70 % de PM2.5' : 'Simulado · Open-Meteo') : origenFisico(d)}</td>
-            <td class="${d.ultima_medicion != null ? 'text-success fw-bold' : 'text-muted'}">${valor}<small class="d-block text-secondary">${d.ultima_fecha ? new Date(d.ultima_fecha).toLocaleString("es-BO", { timeZone: "America/La_Paz" }) : ""}</small></td>
+            <td class="${d.ultima_medicion != null && reciente ? 'text-success fw-bold' : 'text-muted'}">${valor}<small class="d-block text-secondary">${fecha}</small></td>
           </tr>
         `;
       });

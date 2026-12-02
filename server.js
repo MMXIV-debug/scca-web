@@ -437,15 +437,27 @@ app.post('/api/admin/usuarios/:id/reactivar', auth, soloAdmin, async (req, res) 
 // ---------- Métricas y Dashboard ----------
 app.get('/api/admin/metricas-monitoreo', auth, soloAdmin, async (req, res) => {
   try {
-    const nodosQuery = await pool.query(`SELECT COUNT(DISTINCT n.id)::int AS nodos_activos, COUNT(DISTINCT s.id)::int AS sensores_reales FROM nodo n LEFT JOIN sensor s ON s.nodo_id = n.id AND s.origen = 'real' AND s.activo = true WHERE n.estado = 'activo'`);
-    const simulacionesQuery = await pool.query(`SELECT COUNT(DISTINCT s.id)::int AS sensores_simulados, COUNT(l.id)::int AS lecturas_recientes_simuladas FROM sensor s LEFT JOIN lectura_original l ON l.sensor_id = s.id AND l.recibido_en >= now() - INTERVAL '1 hour' WHERE s.origen = 'simulado' AND s.activo = true`);
-    res.json({ nodos_activos: nodosQuery.rows[0].nodos_activos || 0, sensores_reales: nodosQuery.rows[0].sensores_reales || 0, sensores_simulados: simulacionesQuery.rows[0].sensores_simulados || 0, lecturas_simuladas: simulacionesQuery.rows[0].lecturas_recientes_simuladas || 0 });
+    const nodosQuery = await pool.query(`SELECT COUNT(DISTINCT n.id)::int AS nodos_fisicos, COUNT(DISTINCT s.id)::int AS sensores_reales
+      FROM sensor s JOIN nodo n ON n.id=s.nodo_id WHERE s.origen='real' AND s.activo=true`);
+    const simulacionesQuery = await pool.query(`SELECT COUNT(*)::int AS sensores_simulados FROM sensor WHERE origen='simulado' AND activo=true`);
+    res.json({ nodos_fisicos: nodosQuery.rows[0].nodos_fisicos || 0, sensores_reales: nodosQuery.rows[0].sensores_reales || 0, sensores_simulados: simulacionesQuery.rows[0].sensores_simulados || 0 });
   } catch (e) { res.status(500).json({ error: 'Error interno' }); }
 });
 
 app.get('/api/admin/sitios-fuentes', auth, async (req, res) => {
   try {
-    const { rows } = await pool.query(`SELECT si.nombre AS sitio, si.latitud, si.longitud, n.codigo AS nodo, n.estado, s.origen, s.modelo FROM sitio si LEFT JOIN nodo n ON n.sitio_id = si.id LEFT JOIN sensor s ON s.nodo_id = n.id`);
+    const { rows } = await pool.query(`SELECT si.nombre AS sitio,si.latitud,si.longitud,n.id AS nodo_id,n.codigo AS nodo,
+      s.id AS sensor_id,s.origen,s.modelo,
+      CASE WHEN s.id IS NULL THEN COALESCE(n.estado,'sin_datos')
+           WHEN NOT s.activo THEN 'inactivo'
+           WHEN n.estado IN ('inactivo','mantenimiento') THEN n.estado
+           WHEN GREATEST(ev.ultima,lo.ultima) >= now()-make_interval(secs=>GREATEST(1800,
+             3*CASE WHEN s.origen='simulado' THEN 900 ELSE COALESCE(n.intervalo_muestreo_s,60) END)) THEN 'activo'
+           ELSE 'sin_datos' END AS estado
+      FROM sitio si LEFT JOIN nodo n ON n.sitio_id=si.id LEFT JOIN sensor s ON s.nodo_id=n.id
+      LEFT JOIN LATERAL (SELECT MAX(e.medido_en) AS ultima FROM evaluacion_muestra e WHERE e.sensor_id=s.id) ev ON true
+      LEFT JOIN LATERAL (SELECT MAX(l.medido_en) AS ultima FROM lectura_original l WHERE l.sensor_id=s.id) lo ON true
+      ORDER BY si.id,n.id,s.id`);
     res.json(rows);
   } catch (e) { res.status(500).json({ error: 'Error cargando sitios' }); }
 });
