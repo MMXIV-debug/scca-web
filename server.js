@@ -124,8 +124,10 @@ app.use('/api/admin/cuarentena', require('./services/cuarentenaService').crearRo
 
 app.use('/api/admin/infraestructura', require('./services/infraestructuraService').crearRouterInfraestructura(pool, auth, soloAdmin));
 
-app.use('/api/admin/alertas', require('./services/alertasService').crearRouterAlertas(pool, auth, soloAdmin));
-require('./services/alertasService').iniciarMonitorAlertas(pool);
+const { crearAlertasService, crearRouterAlertas, iniciarMonitorAlertas } = require('./services/alertasService');
+const alertas = crearAlertasService(pool);
+app.use('/api/admin/alertas', crearRouterAlertas(pool, auth, soloAdmin));
+iniciarMonitorAlertas(pool);
 app.use('/api/admin/ml', require('./services/panelMlService').crearRouterPanelMl(pool, auth, soloAdmin));
 require('./services/procesamientoMlService').iniciarProcesamiento(pool);
 require('./services/alertasAmbientalesService').iniciarAmbientales(pool);
@@ -133,7 +135,10 @@ require('./services/entrenamientoScheduler').iniciarEntrenamientoAutomatico();
 const eventosLectura = require('./services/eventosLectura');
 eventosLectura.iniciarObservadores(pool);
 app.get('/api/visualizador/eventos', auth, (req, res) => eventosLectura.suscribirPanel(req, res));
-app.get('/api/visualizador/alertas', auth, async (req, res) => { try { res.json({ items: (await pool.query("SELECT id::text,tipo,nodo_id,regla,valor,calidad,periodo_ini,estado,observacion,evidencia FROM alerta WHERE estado IN ('abierta','atendida') ORDER BY generada_en DESC LIMIT 100")).rows }); } catch { res.status(503).json({ error: 'Alertas no disponibles.' }); } });
+app.get('/api/visualizador/alertas', auth, async (req, res) => {
+  try { res.set('Cache-Control', 'no-store').json(await alertas.listarVisualizador()); }
+  catch { res.status(503).json({ error: 'Alertas no disponibles.' }); }
+});
 app.get('/api/visualizador/modelos', auth, async (req, res) => {
   try {
     let modelos = [];

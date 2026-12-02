@@ -17,7 +17,8 @@ function crearAlertasService(pool) {
           AND u.activo AND u.estado='aprobado' AND r.nombre='Administrador' FOR SHARE OF u`, [usuario]);
         if (!r.rowCount) throw error(403, 'Se requiere un administrador activo.');
       }
-      const sensores = await c.query(`SELECT s.id,s.nodo_id,s.activo,n.estado,${politica?'s.origen,n.intervalo_muestreo_s,':''}
+      const sensores = await c.query(`SELECT s.id,s.nodo_id,s.activo,n.estado,s.origen,
+        upper(trim(s.modelo)) AS modelo,${politica?'n.intervalo_muestreo_s,':''}
         GREATEST(s.alta_en,
           (SELECT MAX(recibido_en) FROM lectura_original WHERE sensor_id=s.id),
           (SELECT MAX(recibido_en) FROM lectura_cuarentena WHERE payload->>'sensorId'=s.id::text)) AS ultima_recepcion,
@@ -31,6 +32,8 @@ function crearAlertasService(pool) {
         const regla = `SCCA_SIN_DATOS_SENSOR_${s.id}`;
         const previas = await c.query("SELECT id FROM alerta WHERE tipo='tecnica' AND nodo_id=$1 AND regla=$2 AND estado IN ('abierta','atendida') FOR UPDATE", [s.nodo_id, regla]);
         const supervisar = s.activo && !['inactivo', 'mantenimiento'].includes(s.estado);
+        const bmeSimulado = s.origen === 'simulado' && s.modelo === 'BME680';
+        const alertar = supervisar && !bmeSimulado;
         const segundos = (s.ahora - s.ultima_recepcion) / 1000;
         if (supervisar) {
           const info = estadoNodos.get(s.nodo_id) || { estado: s.estado, supervisados: 0, sinDatos: 0 };
@@ -38,15 +41,16 @@ function crearAlertasService(pool) {
           if (segundos > umbralSensor) info.sinDatos++;
           estadoNodos.set(s.nodo_id, info);
         }
-        if (supervisar && segundos > umbralSensor && !previas.rowCount) {
+        if (alertar && segundos > umbralSensor && !previas.rowCount) {
           const nueva = await c.query(`INSERT INTO alerta(tipo,nodo_id,regla,calidad,periodo_ini,estado,observacion)
             VALUES('tecnica',$1,$2,'sin_datos',$3,'abierta',$4) RETURNING id::text`,
           [s.nodo_id, regla, s.ultima_recepcion, `Sensor ${s.id}: sin recepción durante más de ${umbralSensor} segundos. No implica fallo físico confirmado.`]);
           await auditar(c, usuario, nueva.rows[0].id, 'crear', 'Inactividad de sensor', { sensor_id: s.id, umbral_s: umbralSensor, politica_version:politica?.version, ultima_recepcion: s.ultima_recepcion });
           abiertas++;
-        } else if ((!supervisar || segundos <= umbralSensor) && previas.rowCount) {
+        } else if ((!alertar || segundos <= umbralSensor) && previas.rowCount) {
           for (const a of previas.rows) {
-            const motivo = supervisar ? 'Recepción restablecida' : 'Sensor o nodo fuera de supervisión';
+            const motivo = bmeSimulado ? 'BME680 simulado excluido de alertas de recepción'
+              : supervisar ? 'Recepción restablecida' : 'Sensor o nodo fuera de supervisión';
             await c.query("UPDATE alerta SET estado='resuelta',periodo_fin=now(),observacion=$2 WHERE id=$1", [a.id, motivo]);
             await auditar(c, usuario, a.id, 'resolver', motivo, { sensor_id: s.id, umbral_s: umbral });
             resueltas++;
@@ -66,6 +70,17 @@ function crearAlertasService(pool) {
       await c.query('COMMIT'); return { abiertas, resueltas, nodos_sin_datos: nodosSinDatos, nodos_recuperados: nodosRecuperados, sensores_comprobados: sensores.rowCount, umbral_s: umbral };
     } catch (e) { await c.query('ROLLBACK'); throw e; }
     finally { c.release(); }
+  }
+  async function listarVisualizador() {
+    const { rows } = await pool.query(`SELECT a.id::text,a.tipo,a.nodo_id,a.regla,a.valor,
+      a.calidad,a.periodo_ini,a.estado,a.observacion,a.evidencia FROM alerta a
+      WHERE a.estado IN ('abierta','atendida') AND (
+        a.tipo <> 'tecnica' OR a.calidad IS DISTINCT FROM 'sin_datos' OR EXISTS (
+          SELECT 1 FROM sensor s WHERE s.nodo_id=a.nodo_id AND s.origen='real'
+            AND upper(trim(s.modelo))='BME680' AND a.regla='SCCA_SIN_DATOS_SENSOR_' || s.id::text
+        )
+      ) ORDER BY a.generada_en DESC LIMIT 100`);
+    return { items: rows };
   }
   async function listar(estado = 'abierta', despuesDe = '0', limite = 50) {
     if (!['abierta','atendida','resuelta','todas'].includes(estado) || !/^\d{1,18}$/.test(despuesDe)
@@ -95,7 +110,7 @@ function crearAlertasService(pool) {
       await c.query('COMMIT'); return { id, estado: 'atendida', repetida: false };
     } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
   }
-  return { comprobar, listar, atender };
+  return { comprobar, listar, listarVisualizador, atender };
 }
 
 function crearRouterAlertas(pool, auth, soloAdmin) {

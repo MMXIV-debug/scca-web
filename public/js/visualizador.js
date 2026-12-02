@@ -229,6 +229,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   let sitiosClima = [];
   let vistaClima = 'hora';
+  let actualizandoClima = false;
   const selectorClima = document.getElementById('clima-sitio');
   function iconoClima(codigo, dia = true) {
     if ([95, 96, 99].includes(codigo)) return 'cloud-lightning-rain';
@@ -286,8 +287,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     mostrarClima();
   }));
   async function cargarClima() {
+    if (document.hidden || actualizandoClima) return;
+    actualizandoClima = true;
     try {
-      const r = await fetch('/api/visualizador/clima', { headers: H, cache: 'no-store' });
+      const r = await fetch('/api/visualizador/clima', {
+        headers: H, cache: 'no-store', signal: AbortSignal.timeout(10000)
+      });
       if (!r.ok) throw new Error('Clima no disponible');
       const datos = await r.json();
       const seleccion = selectorClima.value;
@@ -300,6 +305,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const estado = document.getElementById('clima-estado');
       estado.className = 'small text-warning-emphasis mb-0';
       estado.textContent = 'Actualización pendiente. Reintentando…' + (sitiosClima.length ? ' Se muestra la última consulta recibida.' : '');
+    } finally {
+      actualizandoClima = false;
     }
   }
 
@@ -352,6 +359,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     cargarSemanal();
     cargarAlertas();
     cargarClima();
+    setInterval(cargarClima, 15000);
+    document.addEventListener('visibilitychange', cargarClima);
     let actualizando = false, refrescoPendiente = false;
 
     async function actualizarPanel() {
@@ -362,7 +371,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       try {
         do {
           refrescoPendiente = false;
-          await Promise.all([cargarResumen(), cargarSitios(), cargarParametros(), cargarGraficos(), cargarSemanal(), cargarAlertas(), cargarClima()]);
+          await Promise.all([cargarResumen(), cargarSitios(), cargarParametros(), cargarGraficos(), cargarSemanal(), cargarAlertas()]);
         } while (refrescoPendiente && !document.hidden);
       } finally {
         actualizando = false;

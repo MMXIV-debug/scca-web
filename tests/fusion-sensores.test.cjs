@@ -146,6 +146,51 @@ test('visualizador muestra una medición y una curva por variable/sitio con porc
   assert.equal(errores.length, 0);
 });
 
+test('el clima se vuelve a cargar mientras el resto del visualizador espera una respuesta', async () => {
+  const vm = require('node:vm'), fs = require('node:fs');
+  const elementos = new Map(), eventos = new Map(), intervalos = [];
+  const elemento = id => {
+    if (!elementos.has(id)) elementos.set(id, {
+      innerHTML: '', addEventListener() {},
+      replaceChildren(...opciones) { this.value = opciones[0]?.value ?? ''; }
+    });
+    return elementos.get(id);
+  };
+  let temperatura = 15, refrescarPanel, liberarResumen;
+  const resumenPendiente = new Promise(resolve => { liberarResumen = resolve; });
+  const contexto = {
+    document: { addEventListener: (nombre, fn) => eventos.set(nombre, fn), getElementById: elemento,
+      querySelector: () => ({ contains: () => false }), querySelectorAll: () => [], hidden: false },
+    localStorage: { getItem: () => 'token-prueba', removeItem() {} },
+    window: { location: {}, addEventListener() {}, observarLecturas: (_, fn) => { refrescarPanel = fn; } },
+    crearGraficosMonitoreo: () => ({ cargar() {}, formatoHora: fecha => fecha }),
+    location: { hash: '' }, setInterval: fn => intervalos.push(fn), AbortSignal,
+    Option: class { constructor(_, value) { this.value = value; } },
+    fetch: async url => {
+      if (url === '/api/me') return { ok: true, json: async () => ({ rol: 'Visualizador' }) };
+      if (url === '/api/visualizador/resumen') return resumenPendiente;
+      if (url !== '/api/visualizador/clima') return { ok: false };
+      const fecha = '2026-12-02T04:00:00Z';
+      return { ok: true, json: async () => ({ items: [{ sitio_id: 1, nombre: 'Sitio',
+        consulta_id: '1', consultado_en: fecha, datos: [{ tipo: 'actual', valido_en: fecha,
+          temperatura_c: temperatura, codigo_wmo: 3, condicion: 'Nublado' }] }] }) };
+    },
+  };
+  vm.runInNewContext(fs.readFileSync(require.resolve('../public/js/visualizador.js'), 'utf8'), contexto);
+  await eventos.get('DOMContentLoaded')();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(elemento('clima-actual').innerHTML, /15\.0/);
+  const pendiente = refrescarPanel();
+  try {
+    temperatura = 18;
+    await intervalos.find(fn => fn.name === 'cargarClima')();
+    assert.match(elemento('clima-actual').innerHTML, /18\.0/);
+  } finally {
+    liberarResumen({ ok: false });
+    await pendiente;
+  }
+});
+
 test('elige dos perfiles de nodos distintos aunque la fuente prioritaria impida formar el par', () => {
   const [r] = combinar([fila('DHT11', 20, { sensor_id: 1, nodo_id: 1 }),
     fila('BME680', 24, { sensor_id: 2, nodo_id: 1 }),
