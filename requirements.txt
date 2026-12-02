@@ -3,9 +3,9 @@ psycopg2-binary
 python-dotenv
 SQLAlchemy
 pandas
-scikit-learn
+scikit-learn==1.9.1
 xgboost
-joblib
+joblib==1.6.0
 fastapi
 pydantic
 uvicorn

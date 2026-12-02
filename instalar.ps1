@@ -253,24 +253,9 @@ if ($cambioEnv) {
 }
 Write-Host 'OK Archivo .env configurado.' -ForegroundColor Green
 
-# 8. Preparación inicial del registro local de modelos de demostración
-$registroDemo = Join-Path $PSScriptRoot 'ml_engine\registro_modelos_demo\registro.json'
-if (-not (Test-Path $registroDemo)) {
-  Write-Host '>> Generando registro inicial de modelos ML de demostración...' -ForegroundColor Cyan
-  $prev = $ErrorActionPreference
-  $ErrorActionPreference = 'Continue'
-  try {
-    & $pyVenv -u 'ml_engine\ciclo_automatico.py'
-    if ($LASTEXITCODE -ne 0) {
-      Write-Warning 'No se pudo completar el ciclo inicial de modelos ML (continuando de todas formas).'
-    }
-  } catch {
-    Write-Warning "No se pudo ejecutar ciclo_automatico.py: $($_.Exception.Message)"
-  } finally {
-    $ErrorActionPreference = $prev
-  }
-}
-Write-Host 'OK Registro ML listo.' -ForegroundColor Green
+# 8. Instalar los modelos publicados sin reemplazar modelos locales válidos.
+& node 'ml_engine\preparar_registro_demo.cjs'
+if ($LASTEXITCODE -ne 0) { throw 'No se pudo preparar el registro ML de demostración.' }
 
 # 9. Arrancar la aplicación
 if ($SoloInstalar) {

@@ -1,0 +1,1010 @@
+{
+  "version": 1,
+  "ambito": "demostracion",
+  "modelos": {
+    "44b50592f22646f699b57853bdfc699b": {
+      "version": "44b50592f22646f699b57853bdfc699b",
+      "clave": "nodo_1/sensor_1/contaminantes_simulados/anomalias/PM25",
+      "ambito": "demostracion",
+      "estado": "apto_demo",
+      "creado_en": "2026-11-30T23:41:28.209033+00:00",
+      "politica": {
+        "version": 4,
+        "pares_minimos": 24,
+        "dias_minimos": 1,
+        "fraccion_prueba": 0.3,
+        "completitud_minima": 0.75,
+        "mejora_rmse_minima": 0.2,
+        "tolerancia_error_cero": 1e-9,
+        "descripcion": "Criterios de calibración originales; uso conservador provisional en pronóstico demo.",
+        "politica_id": 4,
+        "anomalias": {
+          "version": "anomalias-demo-1",
+          "fpr_maxima": 0.05,
+          "dias_minimos": 1,
+          "fallos_prueba": 20,
+          "recall_minimo": 0.9,
+          "normales_prueba": 50,
+          "precision_minima": 0.9,
+          "muestras_entrenamiento": 8
+        },
+        "arranque_demo": true
+      },
+      "proposito": "anomalias",
+      "variable": "PM25",
+      "horizonte_h": 0,
+      "dataset_sha256": "37920e70826c25366ef23ae5a9e2bc1a0a00bf56213ff99b78b64ada05af012f",
+      "perfil": "contaminantes_simulados",
+      "sensor": {
+        "sensor_id": 1,
+        "nodo_id": 1
+      },
+      "entrada_agregado_s": 0,
+      "intervalo_s": 900,
+      "calibracion_fisica_validada": false,
+      "validacion_independiente": false,
+      "razones": [
+        "arranque_sin_validacion_etiquetada"
+      ],
+      "runtime": {
+        "python": "3.12.14",
+        "sklearn": "1.9.1"
+      },
+      "criterios_anomalias": {
+        "version": "anomalias-demo-1",
+        "muestras_entrenamiento": 8,
+        "dias_minimos": 1,
+        "normales_prueba": 50,
+        "fallos_prueba": 20,
+        "precision_minima": 0.9,
+        "recall_minimo": 0.9,
+        "fpr_maxima": 0.05
+      },
+      "modo_evaluacion": "arranque_no_supervisado",
+      "validacion_etiquetada": false,
+      "interpretacion": "lectura inusual; no confirma fallo del sensor",
+      "procedencia_entrenamiento": "historial modelado Open-Meteo/CAMS; PM1 estimado",
+      "pares": 168,
+      "entrenamiento_sha256": "0ec03dc225cd9d0366d6ef13591480f982e0a50d83baa20d3a88bf7e88e6f15f",
+      "variables_entrada": [
+        "CO",
+        "PM1",
+        "PM10",
+        "PM25"
+      ],
+      "algoritmo": "isolation_forest",
+      "parametros": {
+        "bootstrap": false,
+        "contamination": 0.05,
+        "max_features": 1,
+        "max_samples": "auto",
+        "n_estimators": 100,
+        "n_jobs": 1,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "dominio": {
+        "CO": [
+          104,
+          1022
+        ],
+        "PM1": [
+          3.5,
+          19.04
+        ],
+        "PM10": [
+          5.1,
+          27.6
+        ],
+        "PM25": [
+          5,
+          27.2
+        ]
+      },
+      "vigente_comparado": null,
+      "metricas": {
+        "ajuste": {
+          "n": 168,
+          "inusuales": 9
+        },
+        "precision": null,
+        "recall": null
+      },
+      "particiones": {
+        "ajuste_no_supervisado": {
+          "n": 168,
+          "inicio": "2026-11-23T23:00:00+00:00",
+          "fin": "2026-11-30T22:00:00+00:00"
+        }
+      },
+      "artefacto": "versiones/44b50592f22646f699b57853bdfc699b/modelo.joblib",
+      "sha256": "fa31b764068482f8ae005e68735747abc6d412017aac86e1fa0d16ebbe3fa95e",
+      "anterior": null
+    },
+    "4e1d2d0992384a2f94dd5a7a45da8a7d": {
+      "version": "4e1d2d0992384a2f94dd5a7a45da8a7d",
+      "clave": "nodo_1/sensor_1/contaminantes_simulados/pronostico/PM25/1h",
+      "ambito": "demostracion",
+      "estado": "apto_demo",
+      "creado_en": "2026-11-30T21:34:09.974269+00:00",
+      "politica": {
+        "version": 4,
+        "pares_minimos": 24,
+        "dias_minimos": 1,
+        "fraccion_prueba": 0.3,
+        "completitud_minima": 0.75,
+        "mejora_rmse_minima": 0.2,
+        "tolerancia_error_cero": 1e-9,
+        "descripcion": "Criterios de calibración originales; uso conservador provisional en pronóstico demo.",
+        "politica_id": 4,
+        "anomalias": {
+          "version": "anomalias-demo-1",
+          "fpr_maxima": 0.05,
+          "dias_minimos": 1,
+          "fallos_prueba": 20,
+          "recall_minimo": 0.9,
+          "normales_prueba": 50,
+          "precision_minima": 0.9,
+          "muestras_entrenamiento": 8
+        },
+        "arranque_demo": true
+      },
+      "proposito": "pronostico",
+      "variable": "PM25",
+      "horizonte_h": 1,
+      "dataset_sha256": "17cd86caa29acd92c2b9f3ab18b44f0fd40715573e7384dc95a36db7589082e5",
+      "perfil": "contaminantes_simulados",
+      "sensor": {
+        "sensor_id": 1,
+        "nodo_id": 1
+      },
+      "entrada_agregado_s": 3600,
+      "intervalo_s": 900,
+      "calibracion_fisica_validada": false,
+      "validacion_independiente": false,
+      "razones": [
+        "respaldo_persistencia_sin_mejora_demostrada"
+      ],
+      "runtime": {
+        "python": "3.12.14",
+        "sklearn": "1.9.1"
+      },
+      "procedencia_entrenamiento": "historial modelado Open-Meteo/CAMS; PM1 estimado",
+      "fuente_coordenadas": {
+        "latitud": -17.7833,
+        "longitud": -63.1821
+      },
+      "pares": 167,
+      "dias_cubiertos": 6.958333333333333,
+      "cobertura_periodo": 1,
+      "variables_entrada": [
+        "CO",
+        "PM1",
+        "PM10",
+        "PM25"
+      ],
+      "dominio": {
+        "CO": [
+          104,
+          1022
+        ],
+        "PM1": [
+          3.92,
+          19.04
+        ],
+        "PM10": [
+          6.4,
+          27.6
+        ],
+        "PM25": [
+          5.6,
+          27.2
+        ]
+      },
+      "particiones": {
+        "entrenamiento": {
+          "n": 115,
+          "inicio": "2026-11-23T21:00:00+00:00",
+          "fin": "2026-11-28T15:00:00+00:00"
+        },
+        "ajuste_interno": {
+          "n": 91,
+          "inicio": "2026-11-23T21:00:00+00:00",
+          "fin": "2026-11-27T15:00:00+00:00"
+        },
+        "validacion_interna": {
+          "n": 23,
+          "inicio": "2026-11-27T17:00:00+00:00",
+          "fin": "2026-11-28T15:00:00+00:00"
+        },
+        "prueba_final": {
+          "n": 51,
+          "inicio": "2026-11-28T17:00:00+00:00",
+          "fin": "2026-11-30T19:00:00+00:00"
+        }
+      },
+      "algoritmo": "persistencia",
+      "validacion_interna": {
+        "persistencia": {
+          "n": 23,
+          "rmse": 1.6446223301097587,
+          "mae": 1.3869565217391302,
+          "sesgo": 0.07391304347826087,
+          "r2": 0.6099027230989018
+        },
+        "regresion_lineal": {
+          "n": 23,
+          "rmse": 1.7578516741204675,
+          "mae": 1.4894059170994993,
+          "sesgo": 0.08002847491152307,
+          "r2": 0.5543386133564618
+        },
+        "random_forest": {
+          "n": 23,
+          "rmse": 1.6262596302970125,
+          "mae": 1.2482334400970765,
+          "sesgo": 0.2150372367775514,
+          "r2": 0.6185651974067397
+        }
+      },
+      "parametros": {
+        "variable": "PM25"
+      },
+      "vigente_comparado": null,
+      "mejora_rmse_fraccion": -0.19093138486116001,
+      "metricas": {
+        "base": {
+          "n": 51,
+          "rmse": 1.6395240820696335,
+          "mae": 0.8921568627450981,
+          "sesgo": -0.021568627450980402,
+          "r2": 0.8300382679417138
+        },
+        "candidato": {
+          "n": 51,
+          "rmse": 1.9525606855724107,
+          "mae": 1.3288054952602149,
+          "sesgo": 0.22438786249150453,
+          "r2": 0.7589402903078051
+        },
+        "vigente": {
+          "n": 51,
+          "rmse": 1.6395240820696335,
+          "mae": 0.8921568627450981,
+          "sesgo": -0.021568627450980402,
+          "r2": 0.8300382679417138
+        },
+        "seleccionado": {
+          "n": 51,
+          "rmse": 1.6395240820696335,
+          "mae": 0.8921568627450981,
+          "sesgo": -0.021568627450980402,
+          "r2": 0.8300382679417138
+        }
+      },
+      "modo_evaluacion": "arranque_historial_corto",
+      "evaluacion_candidato": {
+        "algoritmo": "random_forest",
+        "estado": "rechazado",
+        "razones": [
+          "mejora_rmse_insuficiente",
+          "mae_empeora",
+          "sesgo_absoluto_empeora",
+          "rmse_empeora_frente_al_vigente",
+          "mae_empeora_frente_al_vigente",
+          "sesgo_empeora_frente_al_vigente"
+        ]
+      },
+      "tipo_pronostico": "respaldo_persistencia",
+      "artefacto": "versiones/4e1d2d0992384a2f94dd5a7a45da8a7d/modelo.joblib",
+      "sha256": "cda910f2537c41b5805ac0cdb1b5a1a42a2ba1d051239ad78f5e6484f7ce980d",
+      "anterior": null
+    },
+    "23e2b659631f476f83f0096e1692ef4e": {
+      "version": "23e2b659631f476f83f0096e1692ef4e",
+      "clave": "nodo_1/sensor_1/contaminantes_simulados/pronostico/PM25/3h",
+      "ambito": "demostracion",
+      "estado": "apto_demo",
+      "creado_en": "2026-11-30T21:34:10.816277+00:00",
+      "politica": {
+        "version": 4,
+        "pares_minimos": 24,
+        "dias_minimos": 1,
+        "fraccion_prueba": 0.3,
+        "completitud_minima": 0.75,
+        "mejora_rmse_minima": 0.2,
+        "tolerancia_error_cero": 1e-9,
+        "descripcion": "Criterios de calibración originales; uso conservador provisional en pronóstico demo.",
+        "politica_id": 4,
+        "anomalias": {
+          "version": "anomalias-demo-1",
+          "fpr_maxima": 0.05,
+          "dias_minimos": 1,
+          "fallos_prueba": 20,
+          "recall_minimo": 0.9,
+          "normales_prueba": 50,
+          "precision_minima": 0.9,
+          "muestras_entrenamiento": 8
+        },
+        "arranque_demo": true
+      },
+      "proposito": "pronostico",
+      "variable": "PM25",
+      "horizonte_h": 3,
+      "dataset_sha256": "17cd86caa29acd92c2b9f3ab18b44f0fd40715573e7384dc95a36db7589082e5",
+      "perfil": "contaminantes_simulados",
+      "sensor": {
+        "sensor_id": 1,
+        "nodo_id": 1
+      },
+      "entrada_agregado_s": 3600,
+      "intervalo_s": 900,
+      "calibracion_fisica_validada": false,
+      "validacion_independiente": false,
+      "razones": [
+        "respaldo_persistencia_sin_mejora_demostrada"
+      ],
+      "runtime": {
+        "python": "3.12.14",
+        "sklearn": "1.9.1"
+      },
+      "procedencia_entrenamiento": "historial modelado Open-Meteo/CAMS; PM1 estimado",
+      "fuente_coordenadas": {
+        "latitud": -17.7833,
+        "longitud": -63.1821
+      },
+      "pares": 165,
+      "dias_cubiertos": 6.875,
+      "cobertura_periodo": 1,
+      "variables_entrada": [
+        "CO",
+        "PM1",
+        "PM10",
+        "PM25"
+      ],
+      "dominio": {
+        "CO": [
+          104,
+          1022
+        ],
+        "PM1": [
+          3.92,
+          19.04
+        ],
+        "PM10": [
+          6.4,
+          27.6
+        ],
+        "PM25": [
+          5.6,
+          27.2
+        ]
+      },
+      "particiones": {
+        "entrenamiento": {
+          "n": 112,
+          "inicio": "2026-11-23T21:00:00+00:00",
+          "fin": "2026-11-28T12:00:00+00:00"
+        },
+        "ajuste_interno": {
+          "n": 86,
+          "inicio": "2026-11-23T21:00:00+00:00",
+          "fin": "2026-11-27T10:00:00+00:00"
+        },
+        "validacion_interna": {
+          "n": 23,
+          "inicio": "2026-11-27T14:00:00+00:00",
+          "fin": "2026-11-28T12:00:00+00:00"
+        },
+        "prueba_final": {
+          "n": 50,
+          "inicio": "2026-11-28T16:00:00+00:00",
+          "fin": "2026-11-30T17:00:00+00:00"
+        }
+      },
+      "algoritmo": "persistencia",
+      "validacion_interna": {
+        "persistencia": {
+          "n": 23,
+          "rmse": 3.5527087032903193,
+          "mae": 2.904347826086956,
+          "sesgo": -0.208695652173913,
+          "r2": -0.9317497974771438
+        },
+        "regresion_lineal": {
+          "n": 23,
+          "rmse": 2.976913390178293,
+          "mae": 2.646500908290768,
+          "sesgo": 0.22759207063272857,
+          "r2": -0.3563259613926255
+        },
+        "random_forest": {
+          "n": 23,
+          "rmse": 3.046377001515511,
+          "mae": 2.260310546502874,
+          "sesgo": 0.18524867996484673,
+          "r2": -0.42036176076462084
+        }
+      },
+      "parametros": {
+        "variable": "PM25"
+      },
+      "vigente_comparado": null,
+      "mejora_rmse_fraccion": 0.04703125705595501,
+      "metricas": {
+        "base": {
+          "n": 50,
+          "rmse": 3.49785648647854,
+          "mae": 2.426,
+          "sesgo": -0.07799999999999999,
+          "r2": 0.21215152756960953
+        },
+        "candidato": {
+          "n": 50,
+          "rmse": 3.333347898918128,
+          "mae": 2.875794708349302,
+          "sesgo": 0.6542348295440408,
+          "r2": 0.28451586275287477
+        },
+        "vigente": {
+          "n": 50,
+          "rmse": 4.00628467517136,
+          "mae": 3.5900580555555575,
+          "sesgo": 2.411037936507941,
+          "r2": -0.03352821009538731
+        },
+        "seleccionado": {
+          "n": 50,
+          "rmse": 3.49785648647854,
+          "mae": 2.426,
+          "sesgo": -0.07799999999999999,
+          "r2": 0.21215152756960953
+        }
+      },
+      "modo_evaluacion": "arranque_historial_corto",
+      "evaluacion_candidato": {
+        "algoritmo": "regresion_lineal",
+        "estado": "rechazado",
+        "razones": [
+          "mejora_rmse_insuficiente",
+          "mae_empeora",
+          "sesgo_absoluto_empeora"
+        ]
+      },
+      "tipo_pronostico": "respaldo_persistencia",
+      "artefacto": "versiones/23e2b659631f476f83f0096e1692ef4e/modelo.joblib",
+      "sha256": "cda910f2537c41b5805ac0cdb1b5a1a42a2ba1d051239ad78f5e6484f7ce980d",
+      "anterior": null
+    },
+    "a80629d6f6484e21a7c85cb709d12216": {
+      "version": "a80629d6f6484e21a7c85cb709d12216",
+      "clave": "nodo_1/sensor_1/contaminantes_simulados/pronostico/PM25/6h",
+      "ambito": "demostracion",
+      "estado": "apto_demo",
+      "creado_en": "2026-11-30T21:34:11.479274+00:00",
+      "politica": {
+        "version": 4,
+        "pares_minimos": 24,
+        "dias_minimos": 1,
+        "fraccion_prueba": 0.3,
+        "completitud_minima": 0.75,
+        "mejora_rmse_minima": 0.2,
+        "tolerancia_error_cero": 1e-9,
+        "descripcion": "Criterios de calibración originales; uso conservador provisional en pronóstico demo.",
+        "politica_id": 4,
+        "anomalias": {
+          "version": "anomalias-demo-1",
+          "fpr_maxima": 0.05,
+          "dias_minimos": 1,
+          "fallos_prueba": 20,
+          "recall_minimo": 0.9,
+          "normales_prueba": 50,
+          "precision_minima": 0.9,
+          "muestras_entrenamiento": 8
+        },
+        "arranque_demo": true
+      },
+      "proposito": "pronostico",
+      "variable": "PM25",
+      "horizonte_h": 6,
+      "dataset_sha256": "17cd86caa29acd92c2b9f3ab18b44f0fd40715573e7384dc95a36db7589082e5",
+      "perfil": "contaminantes_simulados",
+      "sensor": {
+        "sensor_id": 1,
+        "nodo_id": 1
+      },
+      "entrada_agregado_s": 3600,
+      "intervalo_s": 900,
+      "calibracion_fisica_validada": false,
+      "validacion_independiente": false,
+      "razones": [
+        "respaldo_persistencia_sin_mejora_demostrada"
+      ],
+      "runtime": {
+        "python": "3.12.14",
+        "sklearn": "1.9.1"
+      },
+      "procedencia_entrenamiento": "historial modelado Open-Meteo/CAMS; PM1 estimado",
+      "fuente_coordenadas": {
+        "latitud": -17.7833,
+        "longitud": -63.1821
+      },
+      "pares": 162,
+      "dias_cubiertos": 6.75,
+      "cobertura_periodo": 1,
+      "variables_entrada": [
+        "CO",
+        "PM1",
+        "PM10",
+        "PM25"
+      ],
+      "dominio": {
+        "CO": [
+          104,
+          1022
+        ],
+        "PM1": [
+          3.92,
+          19.04
+        ],
+        "PM10": [
+          6.4,
+          27.6
+        ],
+        "PM25": [
+          5.6,
+          27.2
+        ]
+      },
+      "particiones": {
+        "entrenamiento": {
+          "n": 107,
+          "inicio": "2026-11-23T21:00:00+00:00",
+          "fin": "2026-11-28T07:00:00+00:00"
+        },
+        "ajuste_interno": {
+          "n": 79,
+          "inicio": "2026-11-23T21:00:00+00:00",
+          "fin": "2026-11-27T03:00:00+00:00"
+        },
+        "validacion_interna": {
+          "n": 22,
+          "inicio": "2026-11-27T10:00:00+00:00",
+          "fin": "2026-11-28T07:00:00+00:00"
+        },
+        "prueba_final": {
+          "n": 49,
+          "inicio": "2026-11-28T14:00:00+00:00",
+          "fin": "2026-11-30T14:00:00+00:00"
+        }
+      },
+      "algoritmo": "persistencia",
+      "validacion_interna": {
+        "persistencia": {
+          "n": 22,
+          "rmse": 4.1403227805658736,
+          "mae": 3.4318181818181817,
+          "sesgo": -0.8227272727272728,
+          "r2": -1.5365446524382973
+        },
+        "regresion_lineal": {
+          "n": 22,
+          "rmse": 3.021243734796882,
+          "mae": 2.6493616473978725,
+          "sesgo": 0.5777027984288055,
+          "r2": -0.35065875247832157
+        },
+        "random_forest": {
+          "n": 22,
+          "rmse": 3.503636692432855,
+          "mae": 2.5912473738354853,
+          "sesgo": 1.8975937662585312,
+          "r2": -0.8164031376764187
+        }
+      },
+      "parametros": {
+        "variable": "PM25"
+      },
+      "vigente_comparado": null,
+      "mejora_rmse_fraccion": 0.20281765507484617,
+      "metricas": {
+        "base": {
+          "n": 49,
+          "rmse": 5.56121774948103,
+          "mae": 4.589795918367346,
+          "sesgo": -0.1530612244897959,
+          "r2": -1.0500086686882564
+        },
+        "candidato": {
+          "n": 49,
+          "rmse": 4.433304606170674,
+          "mae": 3.9394079023423862,
+          "sesgo": 1.2275456070037856,
+          "r2": -0.30277987562246067
+        },
+        "vigente": {
+          "n": 49,
+          "rmse": 5.56121774948103,
+          "mae": 4.589795918367346,
+          "sesgo": -0.1530612244897959,
+          "r2": -1.0500086686882564
+        },
+        "seleccionado": {
+          "n": 49,
+          "rmse": 5.56121774948103,
+          "mae": 4.589795918367346,
+          "sesgo": -0.1530612244897959,
+          "r2": -1.0500086686882564
+        }
+      },
+      "modo_evaluacion": "arranque_historial_corto",
+      "evaluacion_candidato": {
+        "algoritmo": "regresion_lineal",
+        "estado": "rechazado",
+        "razones": [
+          "sesgo_absoluto_empeora",
+          "sesgo_empeora_frente_al_vigente"
+        ]
+      },
+      "tipo_pronostico": "respaldo_persistencia",
+      "artefacto": "versiones/a80629d6f6484e21a7c85cb709d12216/modelo.joblib",
+      "sha256": "cda910f2537c41b5805ac0cdb1b5a1a42a2ba1d051239ad78f5e6484f7ce980d",
+      "anterior": null
+    },
+    "3c6507255e5f4b769e98ec251c61728d": {
+      "version": "3c6507255e5f4b769e98ec251c61728d",
+      "clave": "nodo_1/sensor_2/dht11/anomalias/TEMP",
+      "ambito": "demostracion",
+      "estado": "apto_demo",
+      "creado_en": "2026-11-27T11:50:19.987410+00:00",
+      "politica": {
+        "version": 4,
+        "pares_minimos": 24,
+        "dias_minimos": 1,
+        "fraccion_prueba": 0.3,
+        "completitud_minima": 0.75,
+        "mejora_rmse_minima": 0.2,
+        "tolerancia_error_cero": 1e-9,
+        "descripcion": "Criterios de calibración originales; uso conservador provisional en pronóstico demo.",
+        "politica_id": 4,
+        "anomalias": {
+          "version": "anomalias-demo-1",
+          "fpr_maxima": 0.05,
+          "dias_minimos": 1,
+          "fallos_prueba": 20,
+          "recall_minimo": 0.9,
+          "normales_prueba": 50,
+          "precision_minima": 0.9,
+          "muestras_entrenamiento": 8
+        },
+        "arranque_demo": true
+      },
+      "proposito": "anomalias",
+      "variable": "TEMP",
+      "horizonte_h": 0,
+      "dataset_sha256": "23cfd53cbc33f780a3624c34b6c088ea21e778cd8adbdbf38003f703ec3b3d44",
+      "perfil": "dht11",
+      "sensor": {
+        "sensor_id": 2,
+        "nodo_id": 1
+      },
+      "entrada_agregado_s": 0,
+      "intervalo_s": 60,
+      "calibracion_fisica_validada": false,
+      "validacion_independiente": false,
+      "razones": [
+        "arranque_sin_validacion_etiquetada"
+      ],
+      "runtime": {
+        "python": "3.12.14",
+        "sklearn": "1.9.1"
+      },
+      "criterios_anomalias": {
+        "version": "anomalias-demo-1",
+        "muestras_entrenamiento": 8,
+        "dias_minimos": 1,
+        "normales_prueba": 50,
+        "fallos_prueba": 20,
+        "precision_minima": 0.9,
+        "recall_minimo": 0.9,
+        "fpr_maxima": 0.05
+      },
+      "modo_evaluacion": "arranque_no_supervisado",
+      "validacion_etiquetada": false,
+      "interpretacion": "lectura inusual; no confirma fallo del sensor",
+      "procedencia_entrenamiento": "originales completos del sensor",
+      "pares": 39,
+      "entrenamiento_sha256": "1f5bdf06ce921f5c250fb43fafa74562fbf8cd2445c3440efd2367bcec535146",
+      "variables_entrada": [
+        "TEMP",
+        "HUM"
+      ],
+      "algoritmo": "isolation_forest",
+      "parametros": {
+        "bootstrap": false,
+        "contamination": 0.05,
+        "max_features": 1,
+        "max_samples": "auto",
+        "n_estimators": 100,
+        "n_jobs": 1,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "dominio": {
+        "TEMP": [
+          0.6,
+          40.9
+        ],
+        "HUM": [
+          0,
+          30
+        ]
+      },
+      "vigente_comparado": null,
+      "metricas": {
+        "ajuste": {
+          "n": 39,
+          "inusuales": 2
+        },
+        "precision": null,
+        "recall": null
+      },
+      "particiones": {
+        "ajuste_no_supervisado": {
+          "n": 39,
+          "inicio": "2026-11-24T15:23:49+00:00",
+          "fin": "2026-11-25T15:14:28+00:00"
+        }
+      },
+      "artefacto": "versiones/3c6507255e5f4b769e98ec251c61728d/modelo.joblib",
+      "sha256": "adffc6c1a69bce5f5185be22c63cd74a1e38a47506c39673f1ab520dfd3beaed",
+      "anterior": null
+    },
+    "aa2ea6ea14d1404097d239f222c1b0db": {
+      "version": "aa2ea6ea14d1404097d239f222c1b0db",
+      "clave": "nodo_2/sensor_3/bme680/anomalias/TEMP",
+      "ambito": "demostracion",
+      "estado": "apto_demo",
+      "creado_en": "2026-11-30T21:34:21.140277+00:00",
+      "politica": {
+        "version": 4,
+        "pares_minimos": 24,
+        "dias_minimos": 1,
+        "fraccion_prueba": 0.3,
+        "completitud_minima": 0.75,
+        "mejora_rmse_minima": 0.2,
+        "tolerancia_error_cero": 1e-9,
+        "descripcion": "Criterios de calibración originales; uso conservador provisional en pronóstico demo.",
+        "politica_id": 4,
+        "anomalias": {
+          "version": "anomalias-demo-1",
+          "fpr_maxima": 0.05,
+          "dias_minimos": 1,
+          "fallos_prueba": 20,
+          "recall_minimo": 0.9,
+          "normales_prueba": 50,
+          "precision_minima": 0.9,
+          "muestras_entrenamiento": 8
+        },
+        "arranque_demo": true
+      },
+      "proposito": "anomalias",
+      "variable": "TEMP",
+      "horizonte_h": 0,
+      "dataset_sha256": "8d31e9eb63a5988b212762b1c0d08c64aeaadb3788df5815e152cdb08527e6db",
+      "perfil": "bme680",
+      "sensor": {
+        "sensor_id": 3,
+        "nodo_id": 2
+      },
+      "entrada_agregado_s": 0,
+      "intervalo_s": 60,
+      "calibracion_fisica_validada": false,
+      "validacion_independiente": false,
+      "razones": [
+        "arranque_sin_validacion_etiquetada"
+      ],
+      "runtime": {
+        "python": "3.12.14",
+        "sklearn": "1.9.1"
+      },
+      "criterios_anomalias": {
+        "version": "anomalias-demo-1",
+        "muestras_entrenamiento": 8,
+        "dias_minimos": 1,
+        "normales_prueba": 50,
+        "fallos_prueba": 20,
+        "precision_minima": 0.9,
+        "recall_minimo": 0.9,
+        "fpr_maxima": 0.05
+      },
+      "modo_evaluacion": "arranque_no_supervisado",
+      "validacion_etiquetada": false,
+      "interpretacion": "lectura inusual; no confirma fallo del sensor",
+      "procedencia_entrenamiento": "originales completos del sensor",
+      "pares": 966,
+      "entrenamiento_sha256": "e9b06bb90f0db0b910ee7b892ca35a2078aef55b61c431a73fa52c3551dd1365",
+      "variables_entrada": [
+        "TEMP",
+        "HUM",
+        "PRES",
+        "GAS"
+      ],
+      "algoritmo": "isolation_forest",
+      "parametros": {
+        "bootstrap": false,
+        "contamination": 0.05,
+        "max_features": 1,
+        "max_samples": "auto",
+        "n_estimators": 100,
+        "n_jobs": 1,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "dominio": {
+        "TEMP": [
+          23.4119,
+          36.2519
+        ],
+        "HUM": [
+          52.0082,
+          70.9105
+        ],
+        "PRES": [
+          961.05,
+          967.9
+        ],
+        "GAS": [
+          6593,
+          42699
+        ]
+      },
+      "vigente_comparado": null,
+      "metricas": {
+        "ajuste": {
+          "n": 966,
+          "inusuales": 49
+        },
+        "precision": null,
+        "recall": null
+      },
+      "particiones": {
+        "ajuste_no_supervisado": {
+          "n": 966,
+          "inicio": "2026-11-27T16:38:21+00:00",
+          "fin": "2026-11-30T04:27:22+00:00"
+        }
+      },
+      "artefacto": "versiones/aa2ea6ea14d1404097d239f222c1b0db/modelo.joblib",
+      "sha256": "675e14fd3663a1f6c3c02481e2d3a75af60eb593dabe18016d753efa968b4da9",
+      "anterior": null
+    },
+    "20b6cd90e3584afbb98e545316a52c50": {
+      "version": "20b6cd90e3584afbb98e545316a52c50",
+      "clave": "nodo_5/sensor_6/bme680/anomalias/TEMP",
+      "ambito": "demostracion",
+      "estado": "apto_demo",
+      "creado_en": "2026-12-02T02:50:46.397958+00:00",
+      "politica": {
+        "version": "bme-sim-arranque-demo-1",
+        "pares_minimos": 540,
+        "dias_minimos": 30,
+        "fraccion_prueba": 0.3,
+        "completitud_minima": 0.75,
+        "mejora_rmse_minima": 0.2,
+        "tolerancia_error_cero": 1e-9,
+        "descripcion": "Detector de arranque no supervisado para nodo BME680 simulado.",
+        "arranque_demo": true,
+        "anomalias": {
+          "muestras_entrenamiento": 200,
+          "fpr_maxima": 0.01
+        }
+      },
+      "proposito": "anomalias",
+      "variable": "TEMP",
+      "horizonte_h": 0,
+      "dataset_sha256": "187a81ce35917b7b8130b4ae49faf46d6940264fac82a104c860fccdfa4cbdb7",
+      "perfil": "bme680",
+      "sensor": {
+        "sensor_id": 6,
+        "nodo_id": 5
+      },
+      "entrada_agregado_s": 0,
+      "intervalo_s": 60,
+      "calibracion_fisica_validada": false,
+      "validacion_independiente": false,
+      "razones": [
+        "arranque_sin_validacion_etiquetada"
+      ],
+      "runtime": {
+        "python": "3.12.14",
+        "sklearn": "1.9.1"
+      },
+      "criterios_anomalias": {
+        "version": "anomalias-demo-1",
+        "muestras_entrenamiento": 200,
+        "dias_minimos": 7,
+        "normales_prueba": 50,
+        "fallos_prueba": 20,
+        "precision_minima": 0.9,
+        "recall_minimo": 0.9,
+        "fpr_maxima": 0.01
+      },
+      "modo_evaluacion": "arranque_no_supervisado",
+      "validacion_etiquetada": false,
+      "interpretacion": "lectura inusual; no confirma fallo del sensor",
+      "procedencia_entrenamiento": "originales completos del sensor",
+      "pares": 4320,
+      "entrenamiento_sha256": "57ae34a33d66823840cdcc40c7e20f5f601c5aebe49e5493c5543de477cc3ccf",
+      "variables_entrada": [
+        "TEMP",
+        "HUM",
+        "PRES",
+        "GAS"
+      ],
+      "algoritmo": "isolation_forest",
+      "parametros": {
+        "bootstrap": false,
+        "contamination": 0.01,
+        "max_features": 1,
+        "max_samples": "auto",
+        "n_estimators": 100,
+        "n_jobs": 1,
+        "random_state": 42,
+        "verbose": 0,
+        "warm_start": false
+      },
+      "dominio": {
+        "TEMP": [
+          22.0093,
+          25.9921
+        ],
+        "HUM": [
+          43.5023,
+          52.4815
+        ],
+        "PRES": [
+          966.823,
+          969.18
+        ],
+        "GAS": [
+          15007.4162,
+          18996.6318
+        ]
+      },
+      "vigente_comparado": null,
+      "metricas": {
+        "ajuste": {
+          "n": 4320,
+          "inusuales": 44
+        },
+        "precision": null,
+        "recall": null
+      },
+      "particiones": {
+        "ajuste_no_supervisado": {
+          "n": 4320,
+          "inicio": "2026-11-25T00:00:00+00:00",
+          "fin": "2026-11-27T23:59:00+00:00"
+        }
+      },
+      "artefacto": "versiones/20b6cd90e3584afbb98e545316a52c50/modelo.joblib",
+      "sha256": "07813bf562ce4d766f8f2b12ab70b57a4ede892c82abd0a968cdf4bf6901e116",
+      "anterior": null
+    }
+  },
+  "activos": {
+    "nodo_1/sensor_1/contaminantes_simulados/anomalias/PM25": "44b50592f22646f699b57853bdfc699b",
+    "nodo_1/sensor_1/contaminantes_simulados/pronostico/PM25/1h": "4e1d2d0992384a2f94dd5a7a45da8a7d",
+    "nodo_1/sensor_1/contaminantes_simulados/pronostico/PM25/3h": "23e2b659631f476f83f0096e1692ef4e",
+    "nodo_1/sensor_1/contaminantes_simulados/pronostico/PM25/6h": "a80629d6f6484e21a7c85cb709d12216",
+    "nodo_1/sensor_2/dht11/anomalias/TEMP": "3c6507255e5f4b769e98ec251c61728d",
+    "nodo_2/sensor_3/bme680/anomalias/TEMP": "aa2ea6ea14d1404097d239f222c1b0db",
+    "nodo_5/sensor_6/bme680/anomalias/TEMP": "20b6cd90e3584afbb98e545316a52c50"
+  },
+  "pruebas_consumidas": {},
+  "eventos": []
+}

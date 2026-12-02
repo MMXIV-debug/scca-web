@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const net = require('node:net');
 const { once } = require('node:events');
 const { Client } = require('pg');
+const { prepararRegistro } = require('./ml_engine/preparar_registro_demo.cjs');
 
 process.chdir(__dirname);
 // Configuración privada de esta máquina; el entorno explícito tiene prioridad.
@@ -106,6 +107,8 @@ async function iniciar() {
   const clave = process.env.Iot__ApiKey || process.env.IOT_API_KEY;
   if (!clave) throw new Error('Configura IOT_API_KEY en .env con la misma API_KEY del ESP32.');
   if (!process.env.JWT_SECRET) throw new Error('Falta JWT_SECRET en .env.');
+  const registroMl = prepararRegistro();
+  console.log(`Registro ML listo: ${registroMl.activos} modelos activos.`);
   await Promise.all(puertos.map(puertoLibre));
   if (process.env.PG_LOCAL_DATA && process.env.PG_LOCAL_CTL) {
     const db = new URL(process.env.DATABASE_URL);

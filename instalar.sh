@@ -316,15 +316,8 @@ if cambio:
 PYEOF
 ok "OK Archivo .env configurado."
 
-# 8. Preparación inicial del registro local de modelos de demostración
-REGISTRO_DEMO="ml_engine/registro_modelos_demo/registro.json"
-if [[ ! -f "$REGISTRO_DEMO" ]]; then
-  info ">> Generando registro inicial de modelos ML de demostración..."
-  if ! "$PY_VENV" -u ml_engine/ciclo_automatico.py; then
-    warn "No se pudo completar el ciclo inicial de modelos ML (continuando de todas formas)."
-  fi
-fi
-ok "OK Registro ML listo."
+# 8. Instalar los modelos publicados sin reemplazar modelos locales válidos.
+node ml_engine/preparar_registro_demo.cjs || fail "No se pudo preparar el registro ML de demostración."
 
 # 9. Arrancar la aplicación
 if [[ "$SOLO_INSTALAR" -eq 1 ]]; then

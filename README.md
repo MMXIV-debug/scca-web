@@ -59,7 +59,7 @@ El script `instalar.sh` replica los mismos pasos que `instalar.ps1` (instala o v
 1. Detecta Node.js, Python y .NET SDK 10; instala las herramientas que falten mediante `winget`.
 2. Instala las dependencias de Node.js, prepara el entorno de Python con `requirements.txt` y restaura los paquetes de .NET cuando corresponde.
 3. Comprueba el archivo `.env` y reutiliza sus valores configurados. Si falta, crea uno desde la plantilla y solicita la conexión a la base en la nube; para ejecutar la entrega, utilizar el archivo configurado por el equipo.
-4. Intenta preparar el registro inicial de modelos ML de demostración si todavía no existe.
+4. Instala los modelos ML de demostración incluidos en el repositorio y conserva cualquier modelo local válido que ya exista.
 5. Ejecuta `iniciar.js`, que comprueba el acceso a la base en la nube, compila la API .NET e inicia el servicio Python/ML, la API, el panel web y el simulador.
 6. Abre la aplicación en el navegador cuando la API y el panel están disponibles.
 
