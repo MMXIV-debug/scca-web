@@ -24,7 +24,7 @@ class ArranqueTests(unittest.TestCase):
     def test_pronosticos_48h_y_fuente_directa_sin_insertar_originales(self):
         with tempfile.TemporaryDirectory() as t:
             root=Path(t);d=dataset_prueba(root/'datos',n=48)
-            meta=json.loads((d/'manifiesto.json').read_text())
+            meta=json.loads((d/'manifiesto.json').read_text(encoding='utf-8'))
             tabla=pd.read_csv(d/'horas.csv',index_col='medido_en')
             for c,m in [('PM1',.7),('PM10',1.4),('CO',10)]:tabla[c]=tabla.PM25*m
             tabla.to_csv(d/'historial_fuente.csv')

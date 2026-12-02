@@ -83,7 +83,7 @@ class CicloTests(unittest.TestCase):
         horas.to_csv(datos/'horas.csv')
         cobertura=pd.read_csv(datos/'completitud.csv',index_col='medido_en');cobertura.iloc[np.setdiff1d(np.arange(1440),mantener),:]=0;cobertura.to_csv(datos/'completitud.csv')
         pares=pd.read_csv(datos/'pares_demostracion.csv').iloc[mantener];pares.to_csv(datos/'pares_demostracion.csv',index=False)
-        meta=json.loads((datos/'manifiesto.json').read_text())
+        meta=json.loads((datos/'manifiesto.json').read_text(encoding='utf-8'))
         for nombre in ['horas.csv','completitud.csv','pares_demostracion.csv']:meta['sha256'][nombre]=hash_archivo(datos/nombre)
         escribir_json(datos/'manifiesto.json',meta)
         r=evaluar_dataset(datos,self.registro)

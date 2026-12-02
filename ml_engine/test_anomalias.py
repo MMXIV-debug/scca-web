@@ -67,7 +67,7 @@ class AnomaliasTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);datos=dataset_etiquetado(root/'datos')
             labels=pd.read_csv(datos/'anomalias_revisadas.csv');labels.iloc[:0].to_csv(datos/'anomalias_revisadas.csv',index=False)
-            meta=json.loads((datos/'manifiesto.json').read_text());meta['sha256']['anomalias_revisadas.csv']=hash_archivo(datos/'anomalias_revisadas.csv');escribir_json(datos/'manifiesto.json',meta)
+            meta=json.loads((datos/'manifiesto.json').read_text(encoding='utf-8'));meta['sha256']['anomalias_revisadas.csv']=hash_archivo(datos/'anomalias_revisadas.csv');escribir_json(datos/'manifiesto.json',meta)
             r=evaluar_dataset(datos,root/'registro','anomalias','PM25',0)
             self.assertEqual(r['estado'],'pendiente');self.assertFalse((root/'registro'/'versiones'/r['version']/'modelo.joblib').exists())
 
@@ -77,6 +77,6 @@ class AnomaliasTests(unittest.TestCase):
             labels=pd.read_csv(datos/'anomalias_revisadas.csv')
             for c in ['PM25','PM1','PM10','CO']:labels.loc[labels.es_fallo==0,c]=500
             labels.to_csv(datos/'anomalias_revisadas.csv',index=False)
-            meta=json.loads((datos/'manifiesto.json').read_text());meta['sha256']['anomalias_revisadas.csv']=hash_archivo(datos/'anomalias_revisadas.csv');escribir_json(datos/'manifiesto.json',meta)
+            meta=json.loads((datos/'manifiesto.json').read_text(encoding='utf-8'));meta['sha256']['anomalias_revisadas.csv']=hash_archivo(datos/'anomalias_revisadas.csv');escribir_json(datos/'manifiesto.json',meta)
             r=evaluar_dataset(datos,root/'registro','anomalias','PM25',0)
             self.assertEqual(r['estado'],'rechazado');self.assertIn('exceso_de_falsos_positivos',r['razones']);self.assertEqual(Registro(root/'registro').leer()['activos'],{})
