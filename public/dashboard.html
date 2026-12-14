@@ -126,12 +126,13 @@
       <section id="seccion-usuarios" tabindex="-1">
       <!-- SECCIÓN 1: Solicitudes pendientes -->
       <section id="admin-solicitudes" class="panel-box p-3 p-md-4 mb-4 border-start border-4 border-warning">
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
           <h3 class="h5 fw-bold mb-0 text-success-emphasis">
             <i class="bi bi-person-exclamation me-1 text-warning"></i> Solicitudes pendientes
           </h3>
           <span class="badge bg-warning text-dark" id="tag-pendientes">0 por revisar</span>
         </div>
+        <p class="text-secondary small mb-3">Personas que pidieron acceso. Elegí el rol en «Aprobar como» y presioná <strong>Aprobar</strong> para habilitarlas o <strong>Rechazar</strong> para negar la solicitud.</p>
 
         <div class="table-responsive">
           <table class="table table-scca align-middle mb-0">
@@ -154,7 +155,7 @@
 
       <!-- SECCIÓN 2: Usuarios Activos -->
       <section id="usuarios-activos" class="panel-box p-3 p-md-4 mb-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="d-flex justify-content-between align-items-center mb-1">
           <h3 class="h5 fw-bold mb-0 titulo-scca">
             <i class="bi bi-people-fill me-1"></i> Usuarios y roles activos
           </h3>
@@ -162,6 +163,7 @@
             <i class="bi bi-arrow-clockwise"></i> Actualizar
           </button>
         </div>
+        <p class="text-secondary small mb-3">Para cambiar permisos elegí el nuevo rol y presioná <strong>Guardar</strong>. Para suspender una cuenta sin borrarla usá <strong>Inhabilitar</strong>.</p>
 
         <div class="table-responsive">
           <table class="table table-scca align-middle mb-0">
@@ -260,10 +262,14 @@
         <p id="seccion-politicas-descripcion" class="text-secondary small"></p>
         <p id="seccion-politicas-mensaje" role="status" aria-live="polite"></p>
         <div id="seccion-politicas-contenido" hidden>
-          <form id="seccion-politicas-filtro" class="d-flex flex-wrap align-items-end gap-2 mb-3" hidden>
-            <label for="seccion-politicas-sensor">ID del sensor <input id="seccion-politicas-sensor" class="form-control" type="number" min="1" required></label>
-            <button type="submit" class="btn btn-primary">Consultar</button>
-            <button id="seccion-politicas-exportar" type="button" class="btn btn-outline-secondary" disabled>Descargar CSV del periodo</button>
+          <form id="seccion-politicas-filtro" class="d-flex flex-wrap align-items-end gap-3 mb-3" hidden>
+            <div>
+              <label for="seccion-politicas-sensor" class="form-etiqueta">ID del sensor</label>
+              <small class="form-ayuda">Número identificador del sensor que querés consultar (ej. 1 o 6).</small>
+              <input id="seccion-politicas-sensor" class="form-control form-control-sm" type="number" min="1" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Consultar</button>
+            <button id="seccion-politicas-exportar" type="button" class="btn btn-outline-secondary btn-sm" disabled>Descargar CSV del periodo</button>
           </form>
           <button id="seccion-politicas-actualizar" type="button" class="btn btn-sm btn-outline-secondary my-2"><i class="bi bi-arrow-clockwise"></i> Actualizar</button>
           <div class="table-responsive"><table class="table table-scca align-middle mb-0"><thead id="seccion-politicas-cabecera"></thead><tbody id="seccion-politicas-filas"></tbody></table></div>
@@ -277,18 +283,36 @@
 <p>Una lectura atípica puede ser un episodio ambiental real. Revisa los valores y documenta tu decisión. Descartar conserva la muestra y restaurar incorpora sus lecturas originales sin cambiar sus valores.</p>
 <p id="seccion-cuarentena-mensaje" role="status" aria-live="polite"></p>
 <section id="seccion-cuarentena-contenido" hidden>
-<label for="seccion-cuarentena-estado">Mostrar</label> <select id="seccion-cuarentena-estado"><option value="pendiente">Pendientes</option><option value="restaurada">Restauradas</option><option value="descartada">Descartadas</option><option value="todas">Todas</option></select>
-<button id="seccion-cuarentena-recargar" type="button" class="btn btn-secondary btn-sm">Actualizar</button>
+<div class="d-flex flex-wrap align-items-end gap-3 mb-2">
+  <div>
+    <label for="seccion-cuarentena-estado" class="form-etiqueta">Filtrar muestras por estado</label>
+    <small class="form-ayuda">Elegí si querés ver las muestras pendientes de revisión, las ya restauradas o las descartadas.</small>
+    <select id="seccion-cuarentena-estado" class="form-select form-select-sm"><option value="pendiente">Pendientes</option><option value="restaurada">Restauradas</option><option value="descartada">Descartadas</option><option value="todas">Todas</option></select>
+  </div>
+  <button id="seccion-cuarentena-recargar" type="button" class="btn btn-secondary btn-sm">Actualizar</button>
+</div>
 <div class="table-responsive my-3"><table class="table table-scca align-middle mb-0"><thead><tr><th>Elegir</th><th>Muestra</th><th>Causa y datos</th><th>Decisión</th></tr></thead><tbody id="seccion-cuarentena-filas"></tbody></table></div>
 <button id="seccion-cuarentena-siguiente" type="button" class="btn btn-outline-secondary">Siguiente página</button>
 <form id="seccion-cuarentena-decision" class="border rounded p-3 mt-3">
-<h4 class="h6 fw-bold">Decidir sobre las muestras seleccionadas</h4>
-<label for="seccion-cuarentena-accion">Decisión</label> <select id="seccion-cuarentena-accion"><option value="restaurar">Restaurar lecturas</option><option value="descartar">Descartar sin borrar</option></select>
-<label for="seccion-cuarentena-clasificacion" class="d-block mt-2">Clasificación revisada</label><select id="seccion-cuarentena-clasificacion" class="form-select"><option value="sin_clasificar">Sin etiqueta para entrenamiento</option><option value="normal">Lectura normal (restaurar)</option><option value="episodio_ambiental">Episodio ambiental real (restaurar)</option><option value="fallo_sensor">Fallo del sensor confirmado (descartar)</option><option value="dato_invalido">Dato inválido (descartar, no usar para entrenar)</option></select>
-<p class="small">Solo las clasificaciones explícitas y compatibles se usan en la evaluación de anomalías. Una lectura descartada sin clasificación no se convierte en un fallo de sensor.</p>
-<label for="seccion-cuarentena-motivo" class="d-block mt-2">Motivo de la revisión</label><textarea id="seccion-cuarentena-motivo" class="form-control" required minlength="10" maxlength="1000" rows="3"></textarea>
-<button id="seccion-cuarentena-guardar" class="btn btn-primary mt-3" type="submit">Registrar decisión</button>
-<p class="small mt-2">La decisión es definitiva. El lote se aplica completo o no se aplica ninguna decisión.</p>
+<h4 class="h6 fw-bold mb-1">Decidir sobre las muestras seleccionadas</h4>
+<p class="small text-secondary mb-3">Marcá primero una o más filas en la tabla de arriba, elegí qué hacer con ellas y explicá brevemente el motivo.</p>
+<div class="form-campo">
+  <label for="seccion-cuarentena-accion" class="form-etiqueta">Decisión</label>
+  <small class="form-ayuda"><strong>Restaurar:</strong> pasa la muestra como lectura válida. <strong>Descartar:</strong> la saca de pendientes sin borrar el registro.</small>
+  <select id="seccion-cuarentena-accion" class="form-select form-select-sm"><option value="restaurar">Restaurar lecturas (pasar a válidas)</option><option value="descartar">Descartar sin borrar</option></select>
+</div>
+<div class="form-campo">
+  <label for="seccion-cuarentena-clasificacion" class="form-etiqueta">Clasificación revisada</label>
+  <small class="form-ayuda">Indicá qué ocurrió realmente con esa lectura. Si restaurás elegí «Normal» o «Episodio ambiental»; si descartás elegí «Fallo del sensor» o «Dato inválido».</small>
+  <select id="seccion-cuarentena-clasificacion" class="form-select form-select-sm"><option value="sin_clasificar">Sin etiqueta para entrenamiento</option><option value="normal">Lectura normal (restaurar)</option><option value="episodio_ambiental">Episodio ambiental real (restaurar)</option><option value="fallo_sensor">Fallo del sensor confirmado (descartar)</option><option value="dato_invalido">Dato inválido (descartar, no usar para entrenar)</option></select>
+</div>
+<div class="form-campo">
+  <label for="seccion-cuarentena-motivo" class="form-etiqueta">Motivo de la revisión</label>
+  <small class="form-ayuda">Escribí al menos 10 caracteres explicando por qué restaurás o descartás estas muestras (queda guardado en auditoría).</small>
+  <textarea id="seccion-cuarentena-motivo" class="form-control" required minlength="10" maxlength="1000" rows="3" placeholder="Ej: Valores coherentes con el clima local; se restauran como lecturas válidas."></textarea>
+</div>
+<button id="seccion-cuarentena-guardar" class="btn btn-primary" type="submit">Registrar decisión</button>
+<p class="small text-secondary mt-2 mb-0">La decisión es definitiva. El lote se aplica completo o no se aplica ninguna decisión.</p>
 </form></section>
       </section>
 
@@ -299,10 +323,14 @@
         <p id="seccion-modelos-descripcion" class="text-secondary small"></p>
         <p id="seccion-modelos-mensaje" role="status" aria-live="polite"></p>
         <div id="seccion-modelos-contenido" hidden>
-          <form id="seccion-modelos-filtro" class="d-flex flex-wrap align-items-end gap-2 mb-3" hidden>
-            <label for="seccion-modelos-sensor">ID del sensor <input id="seccion-modelos-sensor" class="form-control" type="number" min="1" required></label>
-            <button type="submit" class="btn btn-primary">Consultar</button>
-            <button id="seccion-modelos-exportar" type="button" class="btn btn-outline-secondary" disabled>Descargar CSV del periodo</button>
+          <form id="seccion-modelos-filtro" class="d-flex flex-wrap align-items-end gap-3 mb-3" hidden>
+            <div>
+              <label for="seccion-modelos-sensor" class="form-etiqueta">ID del sensor</label>
+              <small class="form-ayuda">Número identificador del sensor que querés consultar.</small>
+              <input id="seccion-modelos-sensor" class="form-control form-control-sm" type="number" min="1" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Consultar</button>
+            <button id="seccion-modelos-exportar" type="button" class="btn btn-outline-secondary btn-sm" disabled>Descargar CSV del periodo</button>
           </form>
           <button id="seccion-modelos-actualizar" type="button" class="btn btn-sm btn-outline-secondary my-2"><i class="bi bi-arrow-clockwise"></i> Actualizar</button>
           <div id="seccion-modelos-datos-sensores" class="my-3" role="status" aria-live="polite"></div>
@@ -323,8 +351,15 @@
 <p>La inactividad indica falta de recepción de muestras, no confirma un daño del sensor. Atender registra la intervención; la alerta técnica se resuelve cuando vuelve la recepción o el equipo sale de supervisión.</p>
 <p>Las alertas ambientales usan los periodos y la cobertura definidos en Políticas. La demostración de PM2.5 compara 35,4 µg/m³ sobre 24 horas completas; no representa una norma local. Las alertas predictivas requieren una regla configurada y un resultado vigente de un modelo activo.</p>
 <p id="seccion-alertas-mensaje" role="status" aria-live="polite"></p><section id="seccion-alertas-contenido" hidden>
-<label for="seccion-alertas-estado">Estado</label><select id="seccion-alertas-estado"><option value="abierta">Abiertas</option><option value="atendida">Atendidas</option><option value="resuelta">Resueltas</option><option value="todas">Todas</option></select>
-<button id="seccion-alertas-actualizar" class="btn btn-secondary btn-sm">Actualizar</button><button id="seccion-alertas-comprobar" class="btn btn-outline-primary btn-sm">Comprobar inactividad</button>
+<div class="d-flex flex-wrap align-items-end gap-2 mb-2">
+  <div>
+    <label for="seccion-alertas-estado" class="form-etiqueta">Filtrar alertas por estado</label>
+    <small class="form-ayuda">Elegí si querés ver alertas abiertas (requieren atención), ya atendidas o resueltas.</small>
+    <select id="seccion-alertas-estado" class="form-select form-select-sm"><option value="abierta">Abiertas</option><option value="atendida">Atendidas</option><option value="resuelta">Resueltas</option><option value="todas">Todas</option></select>
+  </div>
+  <button id="seccion-alertas-actualizar" class="btn btn-secondary btn-sm">Actualizar</button>
+  <button id="seccion-alertas-comprobar" class="btn btn-outline-primary btn-sm">Comprobar inactividad</button>
+</div>
 <div class="table-responsive"><table class="table table-scca align-middle mt-3"><thead><tr><th>ID / nodo</th><th>Regla y observación</th><th>Estado</th><th>Atención</th></tr></thead><tbody id="seccion-alertas-filas"></tbody></table></div>
 <button id="seccion-alertas-siguiente" class="btn btn-outline-secondary">Siguiente página</button></section>
       </section>
@@ -334,10 +369,14 @@
         <p id="seccion-reportes-descripcion" class="text-secondary small"></p>
         <p id="seccion-reportes-mensaje" role="status" aria-live="polite"></p>
         <div id="seccion-reportes-contenido" hidden>
-          <form id="seccion-reportes-filtro" class="d-flex flex-wrap align-items-end gap-2 mb-3" hidden>
-            <label for="seccion-reportes-sensor">ID del sensor <input id="seccion-reportes-sensor" class="form-control" type="number" min="1" required></label>
-            <button type="submit" class="btn btn-primary">Consultar</button>
-            <button id="seccion-reportes-exportar" type="button" class="btn btn-outline-secondary" disabled>Descargar CSV del periodo</button>
+          <form id="seccion-reportes-filtro" class="d-flex flex-wrap align-items-end gap-3 mb-3" hidden>
+            <div>
+              <label for="seccion-reportes-sensor" class="form-etiqueta">ID del sensor</label>
+              <small class="form-ayuda">Ingresá el número del sensor que querés consultar (ej. 1 para contaminantes, 6 para BME680).</small>
+              <input id="seccion-reportes-sensor" class="form-control form-control-sm" type="number" min="1" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">Consultar</button>
+            <button id="seccion-reportes-exportar" type="button" class="btn btn-outline-secondary btn-sm" disabled>Descargar CSV del periodo</button>
           </form>
           <button id="seccion-reportes-actualizar" type="button" class="btn btn-sm btn-outline-secondary my-2"><i class="bi bi-arrow-clockwise"></i> Actualizar</button>
           <div class="table-responsive"><table class="table table-scca align-middle mb-0"><thead id="seccion-reportes-cabecera"></thead><tbody id="seccion-reportes-filas"></tbody></table></div>
@@ -346,6 +385,100 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- Modal: Inhabilitar usuario -->
+  <div class="modal fade" id="modal-inhabilitar-usuario" tabindex="-1" aria-labelledby="modal-inhabilitar-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form id="form-inhabilitar-usuario" class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modal-inhabilitar-titulo"><i class="bi bi-person-slash me-1 text-danger"></i> Inhabilitar usuario</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-secondary mb-3" id="modal-inhabilitar-resumen">La cuenta perderá acceso al sistema, pero conservará su historial y podrá reactivarse más adelante desde «Cuentas inhabilitadas».</p>
+          <div class="form-campo mb-0">
+            <label for="inhabilitar-motivo" class="form-etiqueta">Motivo de la inhabilitación</label>
+            <small class="form-ayuda">Explicá brevemente por qué se suspende esta cuenta (quedará registrado en la auditoría).</small>
+            <textarea id="inhabilitar-motivo" class="form-control" rows="3" required minlength="3" maxlength="500" placeholder="Ej: Fin de gestión del funcionario o cuenta duplicada."></textarea>
+          </div>
+          <p id="modal-inhabilitar-error" class="small text-danger mt-2 mb-0 d-none"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" id="btn-confirmar-inhabilitar" class="btn btn-danger btn-sm">Confirmar inhabilitación</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Reemplazar / dar de baja sensor -->
+  <div class="modal fade" id="modal-reemplazar-sensor" tabindex="-1" aria-labelledby="modal-reemplazar-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form id="form-reemplazar-sensor" class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modal-reemplazar-titulo"><i class="bi bi-arrow-repeat me-1 text-warning"></i> Reemplazar sensor</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-secondary mb-3" id="modal-reemplazar-resumen">El sensor actual pasará a estado de baja (conservando todo su historial) y sus modelos ML anteriores se retirarán automáticamente.</p>
+          <div class="form-campo">
+            <label for="reemplazar-codigo" class="form-etiqueta">Código del nuevo sensor</label>
+            <small class="form-ayuda">Nombre corto único para identificar el sensor que reemplaza al anterior (ej. BME680-02).</small>
+            <input id="reemplazar-codigo" class="form-control form-control-sm" required>
+          </div>
+          <div class="form-campo">
+            <label for="reemplazar-serie" class="form-etiqueta">Número de serie del nuevo sensor</label>
+            <small class="form-ayuda">Identificador físico o de fábrica del equipo nuevo (no puede repetirse con otro sensor).</small>
+            <input id="reemplazar-serie" class="form-control form-control-sm" required placeholder="Ej: ESP32-BME680-02">
+          </div>
+          <div class="form-campo">
+            <label for="reemplazar-modelo" class="form-etiqueta">Modelo / Perfil del nuevo sensor</label>
+            <small class="form-ayuda">Seleccioná el tipo de sensor físico o simulado que vas a instalar.</small>
+            <select id="reemplazar-modelo" class="form-select form-select-sm">
+              <option value="BME680">BME680 (Temperatura, Humedad, Presión, Gas)</option>
+              <option value="DHT11">DHT11 (Temperatura, Humedad)</option>
+              <option value="Python Script">Python Script (Contaminantes simulados)</option>
+            </select>
+          </div>
+          <div class="form-campo mb-0">
+            <label for="reemplazar-motivo" class="form-etiqueta">Motivo del reemplazo</label>
+            <small class="form-ayuda">Describí en al menos 10 caracteres por qué se cambia el sensor (queda en el historial).</small>
+            <textarea id="reemplazar-motivo" class="form-control form-control-sm" rows="2" required minlength="10" maxlength="500"></textarea>
+          </div>
+          <p id="modal-reemplazar-error" class="small text-danger mt-2 mb-0 d-none"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" id="btn-confirmar-reemplazar" class="btn btn-warning btn-sm">Dar de baja y reemplazar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Revertir modelo ML -->
+  <div class="modal fade" id="modal-revertir-modelo" tabindex="-1" aria-labelledby="modal-revertir-titulo" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form id="form-revertir-modelo" class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title" id="modal-revertir-titulo"><i class="bi bi-arrow-counterclockwise me-1 text-primary"></i> Revertir modelo ML</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="small text-secondary mb-3" id="modal-revertir-resumen">Se volverá a la versión anterior apta del modelo, o quedará sin modelo activo si no existía una versión previa.</p>
+          <div class="form-campo mb-0">
+            <label for="revertir-motivo" class="form-etiqueta">Motivo de la reversión</label>
+            <small class="form-ayuda">Escribí al menos 10 caracteres explicando por qué retirás el modelo actual.</small>
+            <textarea id="revertir-motivo" class="form-control" rows="3" required minlength="10" maxlength="500" placeholder="Ej: El modelo actual genera demasiados falsos positivos en lecturas normales."></textarea>
+          </div>
+          <p id="modal-revertir-error" class="small text-danger mt-2 mb-0 d-none"></p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+          <button type="submit" id="btn-confirmar-revertir" class="btn btn-primary btn-sm">Confirmar reversión</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Bootstrap 5 JS Bundle -->

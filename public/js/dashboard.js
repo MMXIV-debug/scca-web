@@ -338,8 +338,61 @@ window.cargarTodo = async function() {
     }
   }
 
+  const modalInhabEl = document.getElementById('modal-inhabilitar-usuario');
+  const formInhab = document.getElementById('form-inhabilitar-usuario');
+  const resumenInhab = document.getElementById('modal-inhabilitar-resumen');
+  const motivoInhab = document.getElementById('inhabilitar-motivo');
+  const errorInhab = document.getElementById('modal-inhabilitar-error');
+  const btnInhabConfirm = document.getElementById('btn-confirmar-inhabilitar');
+  let usuarioInhabActual = null;
+
+  if (formInhab && modalInhabEl) {
+    formInhab.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!usuarioInhabActual) return;
+      const motivo = motivoInhab.value.trim();
+      if (motivo.length < 3) {
+        errorInhab.textContent = 'Escribí un motivo breve (mínimo 3 caracteres).';
+        errorInhab.classList.remove('d-none');
+        return;
+      }
+      errorInhab.classList.add('d-none');
+      btnInhabConfirm.disabled = true;
+      try {
+        const r = await fetch(`/api/admin/usuarios/${usuarioInhabActual.id}/inhabilitar`, {
+          method: 'POST',
+          headers: H,
+          body: JSON.stringify({ motivo })
+        });
+        const d = await r.json();
+        if (!r.ok) {
+          errorInhab.textContent = d.error || 'No se pudo inhabilitar la cuenta.';
+          errorInhab.classList.remove('d-none');
+          return;
+        }
+        window.bootstrap?.Modal.getOrCreateInstance(modalInhabEl).hide();
+        usuarioInhabActual = null;
+        await cargarTodo();
+      } catch {
+        errorInhab.textContent = 'No se pudo conectar con el servidor.';
+        errorInhab.classList.remove('d-none');
+      } finally {
+        btnInhabConfirm.disabled = false;
+      }
+    });
+  }
+
   window.inhabilitarUsuario = async function(id, username) {
-    const motivo = prompt(`¿Por qué motivo deseas inhabilitar al usuario "${username}"?`, 'Violación de políticas / Fin de ciclo');
+    if (modalInhabEl && window.bootstrap?.Modal) {
+      usuarioInhabActual = { id, username };
+      resumenInhab.textContent = `Vas a inhabilitar la cuenta "${username}". No podrá iniciar sesión, pero su historial se conserva y podrás reactivarla desde «Cuentas inhabilitadas».`;
+      motivoInhab.value = '';
+      errorInhab.classList.add('d-none');
+      window.bootstrap.Modal.getOrCreateInstance(modalInhabEl).show();
+      setTimeout(() => motivoInhab.focus(), 200);
+      return;
+    }
+    const motivo = prompt(`¿Por qué motivo deseas inhabilitar al usuario "${username}"?`, 'Fin de gestión / suspensión');
     if (motivo === null) return;
 
     try {

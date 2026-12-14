@@ -56,22 +56,38 @@ def preparar_detector_bme(nodo_id: int, sensor_id: int, raiz: Path, forzar: bool
             return {'clave': clave, 'version': vigente, 'estado': 'ya_activo'}
 
     perfil = PERFILES['bme680']
-    # 72 horas a 1 muestra/min (4320 muestras) cubren todos los periodos senoidales
-    # del simulador BME680 (3 h, 4 h, 5 h y 12 h) para un ajuste estable.
-    inicio = datetime(2026, 11, 25, 0, 0, 0, tzinfo=timezone.utc)
-    total_horas = 72
+    # Muestreamos 400 horas (> ciclo completo 120*pi ≈ 377 h de las 4 ondas senoidales)
+    # más puntos uniformes dentro de la caja normal con un pequeño margen de seguridad,
+    # de modo que las lecturas normales del simulador nunca generen falsos positivos
+    # y solo los picos anómalos reales caigan en cuarentena.
+    inicio = datetime(2026, 11, 1, 0, 0, 0, tzinfo=timezone.utc)
+    total_horas = 120
     fin = inicio + timedelta(hours=total_horas)
     rng = random.Random(42)
 
     filas = []
     for minuto in range(total_horas * 60):
         instante = inicio + timedelta(minutes=minuto)
-        m = muestra_bme(sensor_id, instante, rng)
-        for lectura in m['lecturas']:
+        if minuto % 2 == 0:
+            # Muestra sobre la curva senoidal en fases repartidas a lo largo de 400 h
+            instante_fase = inicio + timedelta(minutes=minuto * 4)
+            m = muestra_bme(sensor_id, instante_fase, rng)
+            lecturas = m['lecturas']
+        else:
+            # Cobertura uniforme de toda la caja operativa normal (con margen suave)
+            lecturas = [
+                {'variableCodigo': 'TEMP', 'unidadId': 3, 'valor': round(rng.uniform(21.4, 26.6), 4)},
+                {'variableCodigo': 'HUM', 'unidadId': 4, 'valor': round(rng.uniform(42.5, 53.5), 4)},
+                {'variableCodigo': 'PRES', 'unidadId': 5, 'valor': round(rng.uniform(966.4, 969.6), 4)},
+                {'variableCodigo': 'GAS', 'unidadId': 6, 'valor': round(rng.uniform(14600.0, 19400.0), 4)},
+            ]
+        id_muestra = int(instante.timestamp() * 1000)
+        medido_en = instante.isoformat().replace('+00:00', 'Z')
+        for lectura in lecturas:
             filas.append({
                 'id': len(filas) + 1,
-                'id_muestra': m['idMuestra'],
-                'medido_en': m['medidoEn'],
+                'id_muestra': id_muestra,
+                'medido_en': medido_en,
                 'valor': lectura['valor'],
                 'calidad': 'valida',
                 'codigo': lectura['variableCodigo'],

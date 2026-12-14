@@ -16,14 +16,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       tr.children[1].textContent = `${a.regla}: ${a.observacion || ''}`;
       tr.children[2].textContent = `${a.estado} · ${new Date(a.generada_en).toLocaleString()}`;
       if (a.estado === 'abierta') {
-        const motivo = document.createElement('textarea'); motivo.className = 'form-control mb-2'; motivo.placeholder = 'Describe la intervención (mínimo 10 caracteres)'; motivo.setAttribute('aria-label', 'Motivo para alerta ' + a.id); motivo.maxLength = 1000;
+        const lbl = document.createElement('label');
+        lbl.className = 'form-etiqueta';
+        lbl.textContent = 'Nota de atención';
+        const ayuda = document.createElement('small');
+        ayuda.className = 'form-ayuda';
+        ayuda.textContent = 'Explicá qué revisaste o hiciste en el nodo/sensor (mínimo 10 caracteres).';
+        const motivo = document.createElement('textarea'); motivo.className = 'form-control form-control-sm mb-2'; motivo.rows = 2; motivo.placeholder = 'Ej: Se reinició el ESP32 y se verificó la conexión Wi-Fi.'; motivo.setAttribute('aria-label', 'Motivo para alerta ' + a.id); motivo.maxLength = 1000;
         const boton = document.createElement('button'); boton.textContent = 'Registrar atención'; boton.className = 'btn btn-primary btn-sm';
         boton.addEventListener('click', async () => {
           if (motivo.value.trim().length < 10) return mensaje('Describe el motivo con al menos 10 caracteres.');
           boton.disabled = true;
           try { await api(`/api/admin/alertas/${a.id}/atender`, { motivo: motivo.value.trim() }); await cargar(); mensaje('Atención registrada.'); }
           catch (e) { mensaje(e.message); boton.disabled = false; }
-        }); tr.children[3].append(motivo, boton);
+        }); tr.children[3].append(lbl, ayuda, motivo, boton);
       } else tr.children[3].textContent = a.atendida_por ? `Administrador ${a.atendida_por}` : '—';
       $('filas').append(tr);
     }

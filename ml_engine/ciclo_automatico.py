@@ -57,7 +57,10 @@ def ejecutar(raiz=None):
                     historial_fuente=politica['arranque_demo'] and perfil.nombre=='contaminantes_simulados',
                     salida=str(raiz / 'datasets')))
                 tareas = [('calibracion', v, 0) for v in perfil.unidades]
-                tareas.append(('anomalias', 'PM25' if 'PM25' in perfil.unidades else 'TEMP', 0))
+                # El detector de anomalías del BME680 simulado se entrena sobre su rango completo
+                # con preparar_bme_demo.py; no sobrescribirlo con una ventana parcial de la BD.
+                if not (sensor['origen'] == 'simulado' and perfil.nombre == 'bme680'):
+                    tareas.append(('anomalias', 'PM25' if 'PM25' in perfil.unidades else 'TEMP', 0))
                 if 'PM25' in perfil.unidades:
                     tareas.extend(('pronostico', 'PM25', h) for h in (1,3,6))
                 for proposito, variable, horizonte in tareas:

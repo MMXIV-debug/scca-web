@@ -31,17 +31,108 @@ document.addEventListener('DOMContentLoaded', () => {
     return d;
   }
 
-  function campo(form, etiqueta, tipo = 'text', valor = '') {
+  function campo(form, etiqueta, tipo = 'text', valor = '', ayuda = '') {
+    const wrap = document.createElement('div');
+    wrap.className = 'form-campo';
     const label = document.createElement('label');
-    label.className = 'd-block small mb-2';
-    label.append(document.createTextNode(etiqueta + ' '));
+    label.className = 'form-etiqueta';
+    label.textContent = etiqueta;
+    wrap.append(label);
+    if (ayuda) {
+      const hint = document.createElement('small');
+      hint.className = 'form-ayuda';
+      hint.textContent = ayuda;
+      wrap.append(hint);
+    }
     const el = document.createElement(tipo === 'select' ? 'select' : tipo === 'textarea' ? 'textarea' : 'input');
     if (tipo !== 'select' && tipo !== 'textarea') el.type = tipo;
     el.className = tipo === 'select' ? 'form-select form-select-sm' : 'form-control form-control-sm';
     el.value = valor;
-    label.append(el);
-    form.append(label);
+    wrap.append(el);
+    form.append(wrap);
     return el;
+  }
+
+  function tituloFormulario(form, titulo, subtitulo = '') {
+    const h = document.createElement('div');
+    h.className = 'fw-semibold small mb-1';
+    h.textContent = titulo;
+    form.append(h);
+    if (subtitulo) {
+      const p = document.createElement('p');
+      p.className = 'form-ayuda mb-2';
+      p.textContent = subtitulo;
+      form.append(p);
+    }
+  }
+
+  // Modal guiado para reemplazar / dar de baja un sensor
+  const modalReempEl = document.getElementById('modal-reemplazar-sensor');
+  const formReemp = document.getElementById('form-reemplazar-sensor');
+  const resumenReemp = document.getElementById('modal-reemplazar-resumen');
+  const codReemp = document.getElementById('reemplazar-codigo');
+  const serReemp = document.getElementById('reemplazar-serie');
+  const modReemp = document.getElementById('reemplazar-modelo');
+  const motReemp = document.getElementById('reemplazar-motivo');
+  const errReemp = document.getElementById('modal-reemplazar-error');
+  const btnReempConfirm = document.getElementById('btn-confirmar-reemplazar');
+  let sensorReempActual = null;
+
+  if (formReemp && modalReempEl) {
+    formReemp.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!sensorReempActual) return;
+      errReemp.classList.add('d-none');
+      btnReempConfirm.disabled = true;
+      try {
+        const res = await api(`/sensores/${sensorReempActual.id}/reemplazar`, 'POST', {
+          codigo: codReemp.value.trim(),
+          numero_serie: serReemp.value.trim(),
+          modelo: modReemp.value,
+          motivo: motReemp.value.trim(),
+        });
+        window.bootstrap?.Modal.getOrCreateInstance(modalReempEl).hide();
+        setMsg(`Sensor #${sensorReempActual.id} dado de baja y reemplazado por #${res.sensor_nuevo.id}. Modelos retirados: ${res.modelos_retirados.length}.`);
+        sensorReempActual = null;
+        await cargar();
+      } catch (err) {
+        errReemp.textContent = err.message;
+        errReemp.classList.remove('d-none');
+      } finally {
+        btnReempConfirm.disabled = false;
+      }
+    });
+  }
+
+  function abrirModalReemplazo(s) {
+    if (modalReempEl && window.bootstrap?.Modal) {
+      sensorReempActual = s;
+      resumenReemp.textContent = `Vas a dar de baja el sensor #${s.id} (${s.codigo}) y reemplazarlo por uno nuevo. Se conservarán todas sus lecturas históricas y se retirarán sus modelos ML anteriores.`;
+      codReemp.value = s.codigo + '-R';
+      serReemp.value = '';
+      if ([...modReemp.options].some((o) => o.value === s.modelo)) modReemp.value = s.modelo;
+      motReemp.value = 'Reemplazo por desgaste o falla verificada';
+      errReemp.classList.add('d-none');
+      window.bootstrap.Modal.getOrCreateInstance(modalReempEl).show();
+      setTimeout(() => serReemp.focus(), 200);
+      return;
+    }
+    const nuevoCodigo = prompt(`Nuevo código para reemplazar "${s.codigo}":`, s.codigo + '-R');
+    if (!nuevoCodigo) return;
+    const nuevaSerie = prompt('Número de serie del sensor nuevo:');
+    if (!nuevaSerie) return;
+    const nuevoModelo = prompt('Modelo (DHT11, BME680 o igual al actual):', s.modelo) || s.modelo;
+    const motivo = prompt('Motivo del reemplazo (mínimo 10 caracteres):', 'Reemplazo por desgaste o falla verificada');
+    if (!motivo) return;
+    api(`/sensores/${s.id}/reemplazar`, 'POST', {
+      codigo: nuevoCodigo,
+      numero_serie: nuevaSerie,
+      modelo: nuevoModelo,
+      motivo,
+    }).then(async (res) => {
+      setMsg(`Sensor #${s.id} reemplazado por #${res.sensor_nuevo.id}. Modelos retirados: ${res.modelos_retirados.length}.`);
+      await cargar();
+    }).catch((err) => setMsg(err.message, true));
   }
 
   function llenarSelect(select, opciones) {
@@ -87,28 +178,8 @@ document.addEventListener('DOMContentLoaded', () => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'btn btn-outline-warning btn-sm';
-          btn.textContent = 'Reemplazar';
-          btn.onclick = async () => {
-            const nuevoCodigo = prompt(`Nuevo código para reemplazar "${s.codigo}":`, s.codigo + '-R');
-            if (!nuevoCodigo) return;
-            const nuevaSerie = prompt('Número de serie del sensor nuevo:');
-            if (!nuevaSerie) return;
-            const nuevoModelo = prompt('Modelo (DHT11, BME680 o igual al actual):', s.modelo) || s.modelo;
-            const motivo = prompt('Motivo del reemplazo (mínimo 10 caracteres):', 'Reemplazo por desgaste o falla verificada');
-            if (!motivo) return;
-            try {
-              const res = await api(`/sensores/${s.id}/reemplazar`, 'POST', {
-                codigo: nuevoCodigo,
-                numero_serie: nuevaSerie,
-                modelo: nuevoModelo,
-                motivo,
-              });
-              setMsg(`Sensor #${s.id} reemplazado por #${res.sensor_nuevo.id}. Modelos retirados: ${res.modelos_retirados.length}.`);
-              await cargar();
-            } catch (err) {
-              setMsg(err.message, true);
-            }
-          };
+          btn.textContent = 'Reemplazar / Dar de baja';
+          btn.onclick = () => abrirModalReemplazo(s);
           td6.append(btn);
         } else {
           td6.textContent = 'Histórico';
@@ -122,20 +193,51 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // Formulario alta de sensor
       const formSensor = document.createElement('form');
-      formSensor.className = 'border-top pt-2 mt-2';
-      const hS = document.createElement('div');
-      hS.className = 'fw-semibold small mb-2';
-      hS.textContent = 'Alta de nuevo sensor';
-      formSensor.append(hS);
-      const sNodo = campo(formSensor, 'Nodo', 'select');
+      formSensor.className = 'border-top pt-3 mt-2';
+      tituloFormulario(
+        formSensor,
+        'Registrar un nuevo sensor',
+        'Agregá un sensor físico (ESP32) o simulado a uno de tus nodos. Sus variables se asignan automáticamente según el modelo elegido.',
+      );
+      const sNodo = campo(
+        formSensor,
+        'Nodo donde irá conectado',
+        'select',
+        '',
+        'Elegí el equipo (nodo) al que pertenece este sensor.',
+      );
       llenarSelect(sNodo, d.nodos.map((n) => [String(n.id), `#${n.id} · ${n.codigo} (${n.sitio_nombre})`]));
-      const sCod = campo(formSensor, 'Código único (ej. BME680-01)');
-      sCod.required = true;
-      const sMod = campo(formSensor, 'Modelo / Perfil', 'select');
+      const sCod = campo(
+        formSensor,
+        'Código único del sensor',
+        'text',
+        '',
+        'Nombre corto sin repetir para identificarlo fácil en tablas y gráficos (ej. BME680-02).',
+      );
+      sCod.required = true; sCod.placeholder = 'Ej: BME680-02';
+      const sMod = campo(
+        formSensor,
+        'Modelo / Perfil de medición',
+        'select',
+        '',
+        'Define qué variables va a medir este sensor (temperatura, humedad, presión, gas o partículas).',
+      );
       llenarSelect(sMod, [['BME680', 'BME680 (TEMP, HUM, PRES, GAS)'], ['DHT11', 'DHT11 (TEMP, HUM)'], ['Python Script', 'Simulado (CO, PM1, PM10, PM25)']]);
-      const sSer = campo(formSensor, 'Número de serie');
-      sSer.required = true;
-      const sOri = campo(formSensor, 'Origen', 'select');
+      const sSer = campo(
+        formSensor,
+        'Número de serie',
+        'text',
+        '',
+        'Identificador único de fábrica o etiqueta física del sensor (no puede repetirse con otro).',
+      );
+      sSer.required = true; sSer.placeholder = 'Ej: ESP32-BME680-02';
+      const sOri = campo(
+        formSensor,
+        'Origen de los datos',
+        'select',
+        '',
+        'Elegí «Real» si es un sensor físico conectado a un ESP32, o «Simulado» si envía datos de prueba.',
+      );
       llenarSelect(sOri, [['real', 'Real (hardware físico)'], ['simulado', 'Simulado']]);
       const btnS = document.createElement('button');
       btnS.className = 'btn btn-primary btn-sm';
@@ -161,11 +263,20 @@ document.addEventListener('DOMContentLoaded', () => {
       // 2. Alta de sitios y nodos + estado de nodos
       const secNodos = crearDetalles(`Gestión de sitios y nodos (${d.sitios.length} sitios · ${d.nodos.length} nodos)`);
       const formSitio = document.createElement('form');
-      formSitio.className = 'mt-2 pb-2 border-bottom';
-      const fSCod = campo(formSitio, 'Código de sitio (ej. SCZ-02)'); fSCod.required = true;
-      const fSNom = campo(formSitio, 'Nombre del sitio'); fSNom.required = true;
-      const fSLat = campo(formSitio, 'Latitud', 'number', '-17.7833'); fSLat.step = 'any'; fSLat.required = true;
-      const fSLon = campo(formSitio, 'Longitud', 'number', '-63.1821'); fSLon.step = 'any'; fSLon.required = true;
+      formSitio.className = 'mt-2 pb-3 border-bottom';
+      tituloFormulario(
+        formSitio,
+        'Crear un nuevo sitio de monitoreo',
+        'Un sitio es el lugar físico o zona (por ejemplo un campus o distrito) donde ubicarás tus nodos.',
+      );
+      const fSCod = campo(formSitio, 'Código de sitio', 'text', '', 'Clave corta única para identificar la ubicación (ej. SCZ-02).');
+      fSCod.required = true; fSCod.placeholder = 'Ej: SCZ-02';
+      const fSNom = campo(formSitio, 'Nombre del sitio', 'text', '', 'Nombre legible del lugar que verán los usuarios en el panel (ej. Santa Cruz - Norte).');
+      fSNom.required = true; fSNom.placeholder = 'Ej: Santa Cruz - Norte';
+      const fSLat = campo(formSitio, 'Latitud', 'number', '-17.7833', 'Coordenada norte/sur en grados decimales (en Santa Cruz suele estar cerca de -17.78).');
+      fSLat.step = 'any'; fSLat.required = true;
+      const fSLon = campo(formSitio, 'Longitud', 'number', '-63.1821', 'Coordenada este/oeste en grados decimales (en Santa Cruz suele estar cerca de -63.18).');
+      fSLon.step = 'any'; fSLon.required = true;
       const btnSitio = document.createElement('button');
       btnSitio.className = 'btn btn-outline-primary btn-sm';
       btnSitio.textContent = 'Crear sitio';
@@ -181,11 +292,18 @@ document.addEventListener('DOMContentLoaded', () => {
       secNodos.append(formSitio);
 
       const formNodo = document.createElement('form');
-      formNodo.className = 'mt-2';
-      const fNSit = campo(formNodo, 'Sitio', 'select');
+      formNodo.className = 'mt-3';
+      tituloFormulario(
+        formNodo,
+        'Crear un nuevo nodo',
+        'Un nodo representa un equipo ESP32 o punto de captura instalado dentro de un sitio.',
+      );
+      const fNSit = campo(formNodo, 'Sitio donde está ubicado', 'select', '', 'Seleccioná el sitio geográfico al que pertenecerá este nodo.');
       llenarSelect(fNSit, d.sitios.map((si) => [String(si.id), `#${si.id} · ${si.nombre}`]));
-      const fNCod = campo(formNodo, 'Código de nodo (ej. NODO-ESP-02)'); fNCod.required = true;
-      const fNInt = campo(formNodo, 'Intervalo de muestreo (segundos, divisor de 3600)', 'number', '60'); fNInt.required = true;
+      const fNCod = campo(formNodo, 'Código de nodo', 'text', '', 'Identificador único del equipo (ej. NODO-ESP-02).');
+      fNCod.required = true; fNCod.placeholder = 'Ej: NODO-ESP-02';
+      const fNInt = campo(formNodo, 'Intervalo de muestreo (segundos)', 'number', '60', 'Cada cuántos segundos captura una lectura (debe dividir 3600: ej. 60 = cada minuto, 300 = cada 5 min, 900 = cada 15 min).');
+      fNInt.required = true;
       const btnNodo = document.createElement('button');
       btnNodo.className = 'btn btn-primary btn-sm';
       btnNodo.textContent = 'Crear nodo';
@@ -201,20 +319,25 @@ document.addEventListener('DOMContentLoaded', () => {
       secNodos.append(formNodo);
       contenedor.append(secNodos);
 
-      // 3. Mantenimientos
-      const secMant = crearDetalles(`Mantenimientos registrados (${d.mantenimientos.length})`);
+      // 3. Mantenimientos y cambio de estado (activar / pausar / inhabilitar nodo)
+      const secMant = crearDetalles(`Mantenimientos y estado de nodos (${d.mantenimientos.length})`);
       const formMant = document.createElement('form');
-      formMant.className = 'mt-2 pb-2 border-bottom';
-      const mNodo = campo(formMant, 'Nodo', 'select');
+      formMant.className = 'mt-2 pb-3 border-bottom';
+      tituloFormulario(
+        formMant,
+        'Registrar mantenimiento o inhabilitar/activar un nodo',
+        'Usá este formulario para dejar constancia de un mantenimiento y, si lo necesitás, pasar el nodo a «En mantenimiento», «Inactivo» o devolverlo a «Activo».',
+      );
+      const mNodo = campo(formMant, 'Nodo', 'select', '', 'Elegí el equipo sobre el que realizaste el trabajo o querés cambiar de estado.');
       llenarSelect(mNodo, d.nodos.map((n) => [String(n.id), `#${n.id} · ${n.codigo} (${n.estado})`]));
-      const mSens = campo(formMant, 'Sensor (opcional)', 'select');
+      const mSens = campo(formMant, 'Sensor específico (opcional)', 'select', '', 'Dejalo en «Ninguno» si aplica a todo el nodo, o elegí un sensor puntual.');
       llenarSelect(mSens, [['', '— Ninguno / todo el nodo —'], ...d.sensores.map((s) => [String(s.id), `#${s.id} · ${s.codigo} (${s.modelo})`])]);
-      const mTipo = campo(formMant, 'Tipo de mantenimiento', 'select');
+      const mTipo = campo(formMant, 'Tipo de intervención', 'select', '', 'Indicá qué clase de tarea se realizó sobre el equipo.');
       llenarSelect(mTipo, [['limpieza', 'Limpieza'], ['calibracion', 'Calibración'], ['reparacion', 'Reparación'], ['instalacion', 'Instalación'], ['reemplazo', 'Reemplazo']]);
-      const mEstado = campo(formMant, 'Actualizar estado del nodo (opcional)', 'select');
-      llenarSelect(mEstado, [['', '— Sin cambios —'], ['activo', 'Activo'], ['mantenimiento', 'En mantenimiento'], ['inactivo', 'Inactivo']]);
-      const mDesc = campo(formMant, 'Descripción', 'textarea');
-      mDesc.required = true; mDesc.minLength = 5;
+      const mEstado = campo(formMant, 'Cambiar estado del nodo (opcional)', 'select', '', 'Elegí «Inactivo» para inhabilitar el nodo, «En mantenimiento» para pausar alertas, o «Activo» para habilitarlo.');
+      llenarSelect(mEstado, [['', '— Sin cambios —'], ['activo', 'Activo (operando)'], ['mantenimiento', 'En mantenimiento (pausado)'], ['inactivo', 'Inactivo (inhabilitado)']]);
+      const mDesc = campo(formMant, 'Descripción de lo realizado', 'textarea', '', 'Explicá brevemente qué se hizo o por qué cambiás el estado (mínimo 5 caracteres).');
+      mDesc.required = true; mDesc.minLength = 5; mDesc.placeholder = 'Ej: Limpieza del sensor y verificación de alimentación eléctrica.';
       const btnMant = document.createElement('button');
       btnMant.className = 'btn btn-primary btn-sm';
       btnMant.textContent = 'Registrar mantenimiento';
@@ -264,10 +387,18 @@ document.addEventListener('DOMContentLoaded', () => {
       secRef.append(ulR);
 
       const formRef = document.createElement('form');
-      const rNom = campo(formRef, 'Nombre de fuente de referencia'); rNom.required = true;
-      const rSit = campo(formRef, 'Sitio asociado (opcional)', 'select');
+      formRef.className = 'mt-2';
+      tituloFormulario(
+        formRef,
+        'Registrar una nueva fuente de referencia',
+        'Agregá una estación oficial o instrumento certificado con el que luego se comparan y validan los modelos ML.',
+      );
+      const rNom = campo(formRef, 'Nombre de la fuente de referencia', 'text', '', 'Nombre descriptivo del instrumento o estación patrón (ej. Estación REMMCA Centro).');
+      rNom.required = true; rNom.placeholder = 'Ej: Estación REMMCA Centro';
+      const rSit = campo(formRef, 'Sitio asociado (opcional)', 'select', '', 'Elegí el sitio donde está ubicada la referencia, o dejalo en «General» si cubre toda la ciudad.');
       llenarSelect(rSit, [['', '— General —'], ...d.sitios.map((si) => [String(si.id), `#${si.id} · ${si.nombre}`])]);
-      const rCal = campo(formRef, 'Detalle / certificado de calibración', 'textarea');
+      const rCal = campo(formRef, 'Detalle o certificado de calibración', 'textarea', '', 'Anotá el número de certificado, laboratorio, fecha de calibración o notas de trazabilidad.');
+      rCal.placeholder = 'Ej: Certificado ISO-17025 #2026-04, vigente hasta diciembre 2026.';
       const btnRef = document.createElement('button');
       btnRef.className = 'btn btn-primary btn-sm';
       btnRef.textContent = 'Registrar referencia';

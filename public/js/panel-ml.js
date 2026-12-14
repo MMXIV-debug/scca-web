@@ -79,19 +79,93 @@ async function inicializarPanelMl(root) {
   }
   const local = (d) => new Date(+d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
   const texto = (v) => (v == null ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
-  function campo(form, label, tipo = 'number', valor = '') {
-    const wrapper = document.createElement('label');
-    wrapper.className = 'd-block mb-2';
-    wrapper.append(document.createTextNode(label + ' '));
+  function campo(form, label, tipo = 'number', valor = '', ayuda = '') {
+    if (tipo === 'checkbox') {
+      const box = document.createElement('label');
+      box.className = 'form-check-ayuda';
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.className = 'form-check-input';
+      const textoBox = document.createElement('span');
+      const titulo = document.createElement('span');
+      titulo.className = 'form-etiqueta';
+      titulo.textContent = label;
+      textoBox.append(titulo);
+      if (ayuda) {
+        const hint = document.createElement('small');
+        hint.className = 'form-ayuda mb-0';
+        hint.textContent = ayuda;
+        textoBox.append(hint);
+      }
+      box.append(input, textoBox);
+      form.append(box);
+      return input;
+    }
+    const wrapper = document.createElement('div');
+    wrapper.className = 'form-campo';
+    const lbl = document.createElement('label');
+    lbl.className = 'form-etiqueta';
+    lbl.textContent = label;
+    wrapper.append(lbl);
+    if (ayuda) {
+      const hint = document.createElement('small');
+      hint.className = 'form-ayuda';
+      hint.textContent = ayuda;
+      wrapper.append(hint);
+    }
     const input = document.createElement(
       tipo === 'select' ? 'select' : tipo === 'textarea' ? 'textarea' : 'input',
     );
     if (!['select', 'textarea'].includes(tipo)) input.type = tipo;
-    input.className = tipo==='checkbox'?'form-check-input':tipo==='select'?'form-select':'form-control';
+    input.className = tipo === 'select' ? 'form-select form-select-sm' : 'form-control form-control-sm';
     input.value = valor;
     wrapper.append(input);
     form.append(wrapper);
     return input;
+  }
+  function seccionForm(form, titulo, subtitulo = '') {
+    const h = document.createElement('div');
+    h.className = 'form-seccion-titulo';
+    h.textContent = titulo;
+    form.append(h);
+    if (subtitulo) {
+      const p = document.createElement('p');
+      p.className = 'form-ayuda mb-2';
+      p.textContent = subtitulo;
+      form.append(p);
+    }
+  }
+  const modalRevEl = document.getElementById('modal-revertir-modelo');
+  const formRev = document.getElementById('form-revertir-modelo');
+  const resumenRev = document.getElementById('modal-revertir-resumen');
+  const motRev = document.getElementById('revertir-motivo');
+  const errRev = document.getElementById('modal-revertir-error');
+  const btnRevConfirm = document.getElementById('btn-confirmar-revertir');
+  let reversionActual = null;
+  if (tab === 'modelos' && formRev && modalRevEl && !formRev.dataset.vinculado) {
+    formRev.dataset.vinculado = '1';
+    formRev.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!reversionActual) return;
+      const motivo = motRev.value.trim();
+      if (motivo.length < 10) {
+        errRev.textContent = 'Escribí al menos 10 caracteres explicando el motivo.';
+        errRev.classList.remove('d-none');
+        return;
+      }
+      errRev.classList.add('d-none');
+      btnRevConfirm.disabled = true;
+      try {
+        await reversionActual.ejecutar(motivo);
+        window.bootstrap?.Modal.getOrCreateInstance(modalRevEl).hide();
+        reversionActual = null;
+      } catch (err) {
+        errRev.textContent = err.message;
+        errRev.classList.remove('d-none');
+      } finally {
+        btnRevConfirm.disabled = false;
+      }
+    });
   }
   function opciones(input, values) {
     input.replaceChildren();
@@ -178,6 +252,20 @@ async function inicializarPanelMl(root) {
         const td = document.createElement('td');
         if (item.activo)
           boton(td, 'Revertir', async () => {
+            if (modalRevEl && window.bootstrap?.Modal) {
+              reversionActual = {
+                ejecutar: async (motivo) => {
+                  await api('/api/admin/ml/revertir', { clave: item.clave, motivo });
+                  await cargar();
+                },
+              };
+              resumenRev.textContent = `Vas a revertir el modelo activo "${item.clave}" (versión ${String(item.version || '').slice(0, 10)}). Se restaurará la versión anterior apta o quedará sin modelo activo.`;
+              motRev.value = '';
+              errRev.classList.add('d-none');
+              window.bootstrap.Modal.getOrCreateInstance(modalRevEl).show();
+              setTimeout(() => motRev.focus(), 200);
+              return;
+            }
             const motivo = prompt(
               'Motivo de reversión (mínimo 10 caracteres). Se restaurará el modelo anterior o quedará sin modelo activo.',
             );
@@ -277,7 +365,19 @@ async function inicializarPanelMl(root) {
     const form = document.createElement('form');
     form.className = 'border rounded p-3 mt-2';
     details.append(form);
-    const refSelect = campo(form, 'Fuente de referencia para calibración', 'select');
+    const guiaPol = document.createElement('p');
+    guiaPol.className = 'small text-secondary mb-3';
+    guiaPol.textContent = 'Modificá solo los valores que necesites. Al guardar se crea una nueva versión de política sin borrar las anteriores.';
+    form.append(guiaPol);
+
+    seccionForm(form, '1. Parámetros generales de calidad y evaluación', 'Definen cuánta información mínima se exige antes de aceptar un modelo ML y cuándo avisar falta de datos.');
+    const refSelect = campo(
+      form,
+      'Fuente de referencia para calibración',
+      'select',
+      '',
+      'Estación o fuente patrón contra la que se comparan las lecturas de los sensores al entrenar modelos.',
+    );
     opciones(
       refSelect,
       referencias.length
@@ -285,18 +385,24 @@ async function inicializarPanelMl(root) {
         : [[String(p.referencia_fuente_id), `Referencia #${p.referencia_fuente_id}`]],
     );
     refSelect.value = String(p.referencia_fuente_id);
-    const arranque = campo(form, 'Arranque de demostración con historial corto (anomalías sin etiquetas y pronóstico de respaldo explícito)', 'checkbox');
+    const arranque = campo(
+      form,
+      'Arranque de demostración con historial corto',
+      'checkbox',
+      '',
+      'Activá esta casilla en entorno piloto/demo para entrenar detectores de anomalías sin etiquetas previas y pronóstico de respaldo.',
+    );
     arranque.checked = p.configuracion.arranque_demo === true;
     const fields = {};
-    for (const [key, label, min, max] of [
-      ['completitud_min_pct', 'Completitud mínima (%)', 75, 100],
-      ['colocacion_dias', 'Duración mínima del conjunto (días)', 1, 365],
-      ['pares_minimos', 'Pares mínimos', 24, 100000],
-      ['test_pct', 'Prueba temporal final (%)', 10, 40],
-      ['mejora_rmse_min_pct', 'Mejora mínima de RMSE (%)', 20, 100],
-      ['sin_datos_seg', 'Espera mínima sin recepción (segundos)', 60, 604800],
+    for (const [key, label, min, max, ayuda] of [
+      ['completitud_min_pct', 'Completitud mínima por hora (%)', 75, 100, 'Porcentaje mínimo de muestras válidas dentro de cada hora para considerarla completa (recomendado: 75 %).'],
+      ['colocacion_dias', 'Duración mínima del conjunto (días)', 1, 365, 'Cantidad mínima de días de historial exigidos antes de aprobar un modelo de calibración.'],
+      ['pares_minimos', 'Pares mínimos de comparación', 24, 100000, 'Número mínimo de horas coincidentes entre sensor y referencia para validar un modelo.'],
+      ['test_pct', 'Porcentaje de prueba temporal final (%)', 10, 40, 'Parte final del historial que se reserva solo para evaluar el modelo (ej. 30 % para prueba, 70 % para entrenamiento).'],
+      ['mejora_rmse_min_pct', 'Mejora mínima de error RMSE (%)', 20, 100, 'Porcentaje mínimo que el modelo candidato debe reducir el error frente al dato crudo para ser aprobado.'],
+      ['sin_datos_seg', 'Espera mínima sin recepción (segundos)', 60, 604800, 'Segundos sin recibir lecturas antes de disparar una alerta técnica de nodo sin datos (ej. 300 = 5 minutos).'],
     ]) {
-      fields[key] = campo(form, label, 'number', p[key]);
+      fields[key] = campo(form, label, 'number', p[key], ayuda);
       fields[key].min = min;
       fields[key].max = max;
       fields[key].required = true;
@@ -306,28 +412,30 @@ async function inicializarPanelMl(root) {
       'Margen de recepción (veces el intervalo del sensor)',
       'number',
       p.configuracion.factor_sin_datos || 2,
+      'Cuántos ciclos de envío se toleran de retraso antes de considerar que un nodo dejó de transmitir (mínimo 2).',
     );
     factor.min = 2;
     factor.max = 100;
     factor.step = 'any';
+
+    seccionForm(form, '2. Frecuencia esperada por sensor', 'Indicá cada cuántos segundos envía datos cada sensor para calcular correctamente la cobertura horaria.');
     const intervalos = {};
     for (const s of sensores) {
       const input = campo(
         form,
-        `Intervalo del sensor ${s.id} · ${s.modelo} · ${origenPresentado(s)} (segundos)`,
+        `Intervalo del sensor #${s.id} · ${s.modelo} (${origenPresentado(s)})`,
         'number',
         p.configuracion.intervalos_sensor?.[s.id] ||
           (s.origen === 'simulado' ? 900 : s.intervalo_muestreo_s),
+        'Segundos entre lecturas de este sensor (ej. 60 = cada 1 minuto, 900 = cada 15 minutos).',
       );
       input.min = 1;
       input.max = 3600;
       input.required = true;
       intervalos[s.id] = input;
     }
-    const intro = document.createElement('p');
-    intro.textContent =
-      'Umbrales configurados para seguimiento. No representan una norma aprobada. Cada promedio exige cobertura suficiente de horas completas.';
-    form.append(intro);
+
+    seccionForm(form, '3. Umbrales de alertas ambientales', 'Generan una alerta cuando el promedio de horas completas supera el valor configurado. No sustituyen una norma oficial.');
     const reglas = document.createElement('div');
     form.append(reglas);
     const entradas = [];
@@ -335,25 +443,25 @@ async function inicializarPanelMl(root) {
       r = { perfil: 'contaminantes_simulados', variable: 'PM25', periodo_h: 24, umbral: '' },
     ) {
       const box = document.createElement('fieldset');
-      box.className = 'border p-2 mb-2';
-      const perfil = campo(box, 'Perfil', 'select');
+      box.className = 'border rounded p-2 mb-2';
+      const perfil = campo(box, 'Perfil del sensor', 'select', '', 'Tipo de sensor al que aplica esta regla de alerta.');
       opciones(perfil, [
         ['contaminantes_simulados', 'Contaminantes simulados'],
         ['dht11', 'DHT11'],
         ['bme680', 'BME680'],
       ]);
       perfil.value = r.perfil;
-      const variable = campo(box, 'Variable', 'select');
+      const variable = campo(box, 'Variable monitoreada', 'select', '', 'Parámetro que se comparará contra el umbral.');
       opciones(
         variable,
         ['PM25', 'PM10', 'PM1', 'CO', 'TEMP', 'HUM', 'PRES', 'GAS'].map((x) => [x, x]),
       );
       variable.value = r.variable;
-      const periodo = campo(box, 'Promedio de horas completas', 'number', r.periodo_h);
+      const periodo = campo(box, 'Periodo del promedio (horas completas)', 'number', r.periodo_h, 'Ventana de horas usadas para calcular el promedio (ej. 24 para promedio diario).');
       periodo.min = 1;
       periodo.max = 168;
       periodo.required = true;
-      const umbral = campo(box, 'Umbral en la unidad de la variable', 'number', r.umbral);
+      const umbral = campo(box, 'Valor umbral de alerta', 'number', r.umbral, 'Si el promedio supera este valor (en la unidad de la variable), se abre una alerta ambiental.');
       umbral.required = true;
       umbral.step = 'any';
       const entrada = { box, perfil, variable, periodo, umbral };
@@ -366,18 +474,23 @@ async function inicializarPanelMl(root) {
     }
     for (const r of p.configuracion.alertas_ambientales || []) regla(r);
     boton(form, 'Añadir umbral ambiental', () => regla());
+
+    seccionForm(form, '4. Alertas predictivas (opcional)', 'Si completás un valor, se avisará cuando el pronóstico de PM2.5 a ese plazo lo supere. Dejalo vacío para desactivarlo.');
     const predictivas = {};
     for (const h of [1, 3, 6]) {
       const v = p.configuracion.alertas_predictivas?.find((r) => r.horizonte_h === h)?.umbral ?? '';
       predictivas[h] = campo(
         form,
-        `Umbral de PM2.5 pronosticado a ${h} h (µg/m³); vacío para desactivar`,
+        `Umbral de PM2.5 pronosticado a ${h} h (µg/m³)`,
         'number',
         v,
+        `Valor en µg/m³ para alertar si la proyección a ${h} hora${h > 1 ? 's' : ''} lo supera (vacío = desactivado).`,
       );
       predictivas[h].min = 0;
       predictivas[h].step = 'any';
     }
+
+    seccionForm(form, '5. Criterios del detector de anomalías', 'Controlan cuándo se aprueba un detector de anomalías. En modo arranque solo se exige el mínimo de muestras.');
     const aInputs = {},
       aValores = {
         muestras_entrenamiento: 200,
@@ -389,28 +502,22 @@ async function inicializarPanelMl(root) {
         fpr_maxima: 0.05,
         ...p.configuracion.anomalias,
       };
-    const aTitulo = document.createElement('p');
-    aTitulo.textContent =
-      'En arranque se ajusta un detector no supervisado sin exigir etiquetas ni días mínimos; las muestras mínimas siguen siendo obligatorias. Fuera del arranque se aplican los criterios de revisión humana indicados. No se certifica precisión operacional.';
-    form.append(aTitulo);
-    for (const [k, label, pct] of [
-      ['muestras_entrenamiento', 'Muestras distintas para ajustar el detector'],
-      ['dias_minimos', 'Días mínimos de historial del detector'],
-      ['normales_prueba', 'Lecturas normales revisadas para prueba'],
-      ['fallos_prueba', 'Fallos confirmados para prueba'],
-      ['precision_minima', 'Precisión mínima de fallos (%)', true],
-      ['recall_minimo', 'Detección mínima de fallos (%)', true],
-      ['fpr_maxima', 'Falsos positivos máximos (%)', true],
+    for (const [k, label, pct, ayuda] of [
+      ['muestras_entrenamiento', 'Muestras distintas para entrenar el detector', false, 'Cantidad mínima de lecturas completas necesarias para ajustar el detector.'],
+      ['dias_minimos', 'Días mínimos de historial', false, 'Días cubiertos requeridos fuera del modo arranque.'],
+      ['normales_prueba', 'Lecturas normales revisadas para prueba', false, 'Cantidad mínima de casos normales etiquetados por un humano para validar.'],
+      ['fallos_prueba', 'Fallos confirmados para prueba', false, 'Cantidad mínima de fallos reales etiquetados para comprobar detección.'],
+      ['precision_minima', 'Precisión mínima de fallos (%)', true, 'Porcentaje mínimo de aciertos entre las alertas que el detector marca como fallo.'],
+      ['recall_minimo', 'Detección mínima de fallos / Recall (%)', true, 'Porcentaje mínimo de fallos reales que el detector debe lograr detectar.'],
+      ['fpr_maxima', 'Falsos positivos máximos (%)', true, 'Porcentaje máximo permitido de lecturas normales enviadas por error a cuarentena (ej. 5 %).'],
     ]) {
-      const input = campo(form, label, 'number', aValores[k] * (pct ? 100 : 1));
+      const input = campo(form, label, 'number', aValores[k] * (pct ? 100 : 1), ayuda);
       input.required = true;
       input.step = 'any';
       aInputs[k] = { input, pct };
     }
-    const rangosTitulo = document.createElement('p');
-    rangosTitulo.className = 'fw-semibold mt-3 mb-1';
-    rangosTitulo.textContent = 'Rangos válidos por variable (las lecturas fuera de rango se retienen en cuarentena)';
-    form.append(rangosTitulo);
+
+    seccionForm(form, '6. Rangos válidos por variable', 'Cualquier lectura por debajo del mínimo o por encima del máximo se retiene automáticamente en cuarentena.');
     const rangosPrevios = new Map((p.rangos_variables || []).map((r) => [r.codigo, r]));
     const rangosInputs = [];
     const listaVars = variablesCatalogo.length
@@ -419,24 +526,33 @@ async function inicializarPanelMl(root) {
     for (const v of listaVars) {
       const actual = rangosPrevios.get(v.codigo);
       const fs = document.createElement('fieldset');
-      fs.className = 'border rounded p-2 mb-2 d-flex flex-wrap gap-2 align-items-end';
+      fs.className = 'border rounded p-2 mb-2 d-flex flex-wrap gap-3 align-items-end';
       const leg = document.createElement('legend');
       leg.className = 'float-none w-auto px-1 small fw-bold mb-0';
       leg.textContent = `${v.codigo} (${v.unidad})`;
       fs.append(leg);
-      const minIn = campo(fs, 'Mínimo', 'number', actual ? actual.rango_min : '');
+      const minIn = campo(fs, 'Mínimo aceptado', 'number', actual ? actual.rango_min : '', 'Menor valor físico válido.');
       minIn.step = 'any';
-      const maxIn = campo(fs, 'Máximo', 'number', actual ? actual.rango_max : '');
+      const maxIn = campo(fs, 'Máximo aceptado', 'number', actual ? actual.rango_max : '', 'Mayor valor físico válido.');
       maxIn.step = 'any';
-      const umbIn = campo(fs, 'Umbral alerta (opcional)', 'number', actual?.umbral_alerta ?? '');
+      const umbIn = campo(fs, 'Umbral de alerta (opcional)', 'number', actual?.umbral_alerta ?? '', 'Valor de referencia para aviso.');
       umbIn.step = 'any';
       form.append(fs);
       rangosInputs.push({ variable_id: v.id, codigo: v.codigo, minIn, maxIn, umbIn });
     }
-    const motivo = campo(form, 'Motivo del cambio', 'textarea');
+
+    seccionForm(form, '7. Confirmación del cambio', 'Todo cambio de política queda versionado y auditado con tu usuario.');
+    const motivo = campo(
+      form,
+      'Motivo del cambio',
+      'textarea',
+      '',
+      'Explicá brevemente por qué creás esta nueva versión de política (mínimo 10 caracteres).',
+    );
     motivo.minLength = 10;
     motivo.maxLength = 1000;
     motivo.required = true;
+    motivo.placeholder = 'Ej: Ajuste de umbrales de PM2.5 y actualización de intervalos del sensor BME680.';
     const guardar = document.createElement('button');
     guardar.className = 'btn btn-primary';
     guardar.textContent = 'Guardar nueva versión';
@@ -525,29 +641,43 @@ async function inicializarPanelMl(root) {
       );
     });
     const form = document.createElement('form');
-    form.className = 'border rounded p-3';
+    form.className = 'border rounded p-3 mt-2';
     acciones.append(form);
-    const sensor = campo(form, 'Sensor', 'select');
+    const hEval = document.createElement('div');
+    hEval.className = 'fw-semibold small mb-1';
+    hEval.textContent = 'Probar un modelo ML sobre una hora puntual';
+    const pEval = document.createElement('p');
+    pEval.className = 'form-ayuda mb-3';
+    pEval.textContent = 'Elegí el sensor, qué tipo de análisis querés correr y la fecha/hora cerrada a evaluar.';
+    form.append(hEval, pEval);
+    const sensor = campo(form, 'Sensor a evaluar', 'select', '', 'Seleccioná el sensor activo cuyas lecturas querés pasar por el modelo.');
     opciones(
       sensor,
       sensores.filter((s) => s.activo).map((s) => [s.id, `${s.id} · ${s.modelo} · ${origenPresentado(s)}`]),
     );
-    const proposito = campo(form, 'Propósito', 'select');
+    const proposito = campo(form, 'Tipo de análisis (propósito)', 'select', '', 'Calibración ajusta valores, Pronóstico estima PM2.5 a futuro y Anomalías revisa el estado del detector.');
     opciones(proposito, [
       ['calibracion', 'Calibración de demostración'],
       ['pronostico', 'Pronóstico PM2.5'],
       ['anomalias', 'Estado de anomalías por perfil'],
     ]);
-    const variable = campo(form, 'Variable', 'select'),
-      horizonte = campo(form, 'Horizonte', 'select');
+    const variable = campo(form, 'Variable', 'select', '', 'Parámetro medido por ese sensor (se actualiza automáticamente según el propósito).'),
+      horizonte = campo(form, 'Horizonte de pronóstico', 'select', '', 'Solo aplica a Pronóstico (1, 3 o 6 horas hacia adelante).');
     const fecha = campo(
       form,
-      'Inicio de la hora a evaluar (hora local)',
+      'Hora a evaluar (hora local)',
       'datetime-local',
       local(new Date(Math.floor(Date.now() / 3600000) * 3600000 - 3600000)),
+      'Debe ser una hora completa ya cerrada (por defecto se sugiere la última hora terminada).',
     );
     fecha.required = true;
-    const guardar = campo(form, 'Guardar el resultado de demostración', 'checkbox');
+    const guardar = campo(
+      form,
+      'Guardar el resultado de demostración',
+      'checkbox',
+      '',
+      'Si queda marcado, el resultado se almacena en la base para verlo luego en Reportes ML.',
+    );
     guardar.checked = true;
     function actualizar() {
       const s = sensores.find((x) => String(x.id) === sensor.value);
@@ -664,8 +794,15 @@ async function inicializarPanelMl(root) {
         'Desde (hora local)',
         'datetime-local',
         local(new Date(Date.now() - 30 * 86400000)),
+        'Fecha y hora de inicio del periodo a consultar o exportar.',
       );
-      hasta = campo($('filtro'), 'Hasta (hora local)', 'datetime-local', local(new Date()));
+      hasta = campo(
+        $('filtro'),
+        'Hasta (hora local)',
+        'datetime-local',
+        local(new Date()),
+        'Fecha y hora final del periodo.',
+      );
       desde.required = hasta.required = true;
       for (const sensor of sensores.filter((s) => s.activo)) {
         $('sensor').value = String(sensor.id);

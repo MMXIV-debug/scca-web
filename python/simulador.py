@@ -82,7 +82,7 @@ def insertar_lecturas(demostrar=False):
                 sensor_id = int(elegido)
                 if sensor_id not in candidatos:
                     raise ValueError("SIMULADOR_SENSOR_ID debe ser un sensor simulado activo con las cuatro variables.")
-            elif len(candidatos) == 1:
+            elif candidatos:
                 sensor_id = candidatos[0]
             else:
                 raise ValueError("Configura SIMULADOR_SENSOR_ID: debe existir un sensor simulado con PM1, PM25, PM10 y CO.")

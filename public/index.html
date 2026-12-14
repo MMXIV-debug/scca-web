@@ -31,12 +31,17 @@
     <div class="tab-content" id="pills-tabContent">
       <!-- Iniciar Sesión -->
       <section class="tab-pane fade show active" id="panel-login" role="tabpanel" aria-labelledby="tab-login">
+        <p class="small text-secondary mb-3">Ingresá con tu cuenta aprobada para acceder al monitoreo o a la administración.</p>
         <form id="form-login" novalidate>
-          <div class="mb-2">
-            <input id="lu" class="form-control" placeholder="Usuario" required autocomplete="username">
+          <div class="form-campo">
+            <label for="lu" class="form-etiqueta">Usuario</label>
+            <small class="form-ayuda">Escribí el nombre de usuario con el que te registraste (sin espacios).</small>
+            <input id="lu" class="form-control" placeholder="Ej: maria.perez" required autocomplete="username">
           </div>
-          <div class="mb-3">
-            <input id="lp" type="password" class="form-control" placeholder="Contraseña" required autocomplete="current-password">
+          <div class="form-campo">
+            <label for="lp" class="form-etiqueta">Contraseña</label>
+            <small class="form-ayuda">Ingresá tu contraseña personal de acceso.</small>
+            <input id="lp" type="password" class="form-control" placeholder="Tu contraseña" required autocomplete="current-password">
           </div>
           <button id="btn-login" class="btn btn-scca w-100" type="submit">
             <span>Entrar</span>
@@ -46,23 +51,34 @@
 
       <!-- Registrarse -->
       <section class="tab-pane fade" id="panel-register" role="tabpanel" aria-labelledby="tab-register">
+        <p class="small text-secondary mb-3">Completá estos datos para pedir una cuenta. Un administrador revisará y aprobará tu acceso.</p>
         <form id="form-register" novalidate>
-          <div class="mb-2">
-            <input id="ru" class="form-control" placeholder="Usuario" required autocomplete="username">
+          <div class="form-campo">
+            <label for="ru" class="form-etiqueta">Usuario</label>
+            <small class="form-ayuda">Elegí un nombre corto para iniciar sesión (solo letras, números o puntos).</small>
+            <input id="ru" class="form-control" placeholder="Ej: juan.gomez" required autocomplete="username">
           </div>
-          <div class="mb-2">
-            <input id="rn" class="form-control" placeholder="Nombre completo" required>
+          <div class="form-campo">
+            <label for="rn" class="form-etiqueta">Nombre completo</label>
+            <small class="form-ayuda">Tu nombre y apellido tal como aparecerán en el sistema.</small>
+            <input id="rn" class="form-control" placeholder="Ej: Juan Gómez" required>
           </div>
-          <div class="mb-2">
-            <input id="re" type="email" class="form-control" placeholder="Email (opcional)" autocomplete="email">
+          <div class="form-campo">
+            <label for="re" class="form-etiqueta">Correo electrónico (opcional)</label>
+            <small class="form-ayuda">Dato de contacto opcional para identificarte mejor.</small>
+            <input id="re" type="email" class="form-control" placeholder="Ej: juan@correo.com" autocomplete="email">
           </div>
-          <div class="mb-2">
-            <input id="rp" type="password" class="form-control" placeholder="Contraseña (mín. 8)" minlength="8" required autocomplete="new-password">
+          <div class="form-campo">
+            <label for="rp" class="form-etiqueta">Contraseña</label>
+            <small class="form-ayuda">Debe tener al menos 8 caracteres para proteger tu cuenta.</small>
+            <input id="rp" type="password" class="form-control" placeholder="Mínimo 8 caracteres" minlength="8" required autocomplete="new-password">
           </div>
-          <div class="mb-3">
+          <div class="form-campo">
+            <label for="rr" class="form-etiqueta">Tipo de cuenta (rol)</label>
+            <small class="form-ayuda"><strong>Visualizador:</strong> solo ve gráficos y datos. <strong>Administrador:</strong> gestiona usuarios, nodos y configuración.</small>
             <select id="rr" class="form-select">
-              <option value="Visualizador">Visualizador</option>
-              <option value="Administrador">Administrador</option>
+              <option value="Visualizador">Visualizador (solo consulta)</option>
+              <option value="Administrador">Administrador (gestión completa)</option>
             </select>
           </div>
           <button id="btn-register" class="btn btn-scca w-100" type="submit">

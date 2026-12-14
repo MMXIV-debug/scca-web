@@ -6,7 +6,7 @@ import random
 import unittest
 
 from simulador import verificar_guardado
-from simulador_bme680 import ejecutar_ciclo
+from simulador_bme680 import ejecutar_ciclo, es_minuto_anomalo, minutos_anomalos, muestra
 
 
 class VerificacionIngestaTests(unittest.TestCase):
@@ -96,6 +96,21 @@ class PausaAutomaticaBme680Tests(unittest.TestCase):
         )
         self.assertTrue(pausado)
         self.assertEqual(len(envios), 0)
+
+    def test_cuatro_anomalias_por_hora_distribuidas_y_dentro_de_limites_fisicos(self):
+        self.assertEqual(minutos_anomalos(4), {0, 15, 30, 45})
+        self.assertEqual(minutos_anomalos(0), set())
+        rng = random.Random(7)
+        t_norm = datetime(2026, 12, 14, 16, 10, tzinfo=timezone.utc)
+        t_anom = datetime(2026, 12, 14, 16, 15, tzinfo=timezone.utc)
+        self.assertFalse(es_minuto_anomalo(t_norm, 4))
+        self.assertTrue(es_minuto_anomalo(t_anom, 4))
+        m_anom = muestra(6, t_anom, rng, forzar_anomalia=True)
+        vals = {l['variableCodigo']: l['valor'] for l in m_anom['lecturas']}
+        self.assertTrue(-40 <= vals['TEMP'] <= 85 and vals['TEMP'] > 35)
+        self.assertTrue(0 <= vals['HUM'] <= 100 and vals['HUM'] < 30)
+        self.assertTrue(300 <= vals['PRES'] <= 1100 and vals['PRES'] < 940)
+        self.assertTrue(0 < vals['GAS'] < 6000)
 
 
 if __name__ == '__main__':

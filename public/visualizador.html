@@ -74,17 +74,19 @@
 
         <p class="small text-secondary mt-3">Resumen en tiempo real del monitoreo y estado de los sitios.</p>
 
-        <!-- Filtros de consulta (RF-10) -->
+        <!-- Filtros de consulta -->
         <div class="panel-box p-3 mt-2 mb-3">
           <div class="row g-2 align-items-end">
             <div class="col-12 col-sm-6 col-md-4">
-              <label for="filtro-sitio" class="form-label small fw-semibold mb-1">Filtrar por sitio</label>
+              <label for="filtro-sitio" class="form-etiqueta">Filtrar por sitio</label>
+              <small class="form-ayuda">Elegí una estación específica o dejá «Todos los sitios» para ver el conjunto.</small>
               <select id="filtro-sitio" class="form-select form-select-sm">
                 <option value="">Todos los sitios</option>
               </select>
             </div>
             <div class="col-12 col-sm-6 col-md-4">
-              <label for="filtro-variable" class="form-label small fw-semibold mb-1">Filtrar por variable</label>
+              <label for="filtro-variable" class="form-etiqueta">Filtrar por variable</label>
+              <small class="form-ayuda">Seleccioná qué parámetro querés enfocar en el monitoreo (PM2.5, CO, temperatura, etc.).</small>
               <select id="filtro-variable" class="form-select form-select-sm">
                 <option value="">Todas las variables</option>
                 <option value="PM1">PM1</option>
@@ -115,7 +117,7 @@
                 <h2 class="h6 fw-bold mb-0 titulo-scca"><i class="bi bi-graph-up me-1"></i> Tendencia de mediciones</h2>
                 <div class="btn-group btn-group-sm" role="group" aria-label="Rango de tiempo">
                   <button type="button" class="btn btn-outline-secondary" data-horas="24">24 h</button>
-                  <button type="button" class="btn btn-outline-secondary active" data-horas="168">7 días</button>
+                  <button type="button" class="btn btn-outline-secondary active" data-horas="168">7 day</button>
                 </div>
               </div>
 
@@ -212,7 +214,8 @@
               <p class="small text-secondary mb-0">El tiempo en tus sitios de monitoreo.</p>
             </div>
             <div>
-              <label for="clima-sitio" class="form-label small mb-1">Ubicación</label>
+              <label for="clima-sitio" class="form-etiqueta">Ubicación</label>
+              <small class="form-ayuda">Elegí el sitio para ver su clima actual y pronóstico.</small>
               <select id="clima-sitio" class="form-select form-select-sm" disabled>
                 <option>Cargando sitios…</option>
               </select>
