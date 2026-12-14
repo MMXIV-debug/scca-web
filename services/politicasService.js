@@ -43,7 +43,7 @@ function validarPolitica(p) {
     ['pares_minimos', p.configuracion?.arranque_demo === true ? 24 : 540, 100000, true],
     ['test_pct', 10, 40],
     ['mejora_rmse_min_pct', 20, 100],
-    ['sin_datos_seg', 60, 604800, true],
+    ['sin_datos_seg', 60, 300, true],
   ])
     if (!rango(p[k], min, max, entero)) throw fallo(400, 'Valor de política inválido: ' + k);
   const c = p.configuracion;

@@ -13,6 +13,8 @@
 // Usa la IP local del equipo donde corre Scca.Api o el dominio de despliegue.
 #define API_BASE_URL "http://IP_DE_TU_PC:5051"
 #define API_ENDPOINT_LOTE   "/api/lecturas/lote"
+// Para HTTPS, pegar aquí el certificado CA en formato PEM. Nunca se omite su validación.
+#define API_TLS_CA_CERT     ""
 #define API_KEY_IOT "TU_CLAVE_API"
 
 // --- Identidad del sensor registrado en PostgreSQL (tabla sensor) ---
@@ -38,10 +40,10 @@
 #define UNIDAD_ID_GAS       6   // ohm
 
 // --- Tiempos por defecto (también configurables en vivo vía Serial y NVS) ---
-// Criterio del Sprint 2: captura cada 60 s y envío en lote cada 900 s (15 min).
+// Envío cada 60 s para mantener recepción dentro del límite de 5 min de RNF-03.
 // 24 horas * 60 muestras/hora = 1440 muestras retenidas sin red.
 #define INTERVALO_CAPTURA_SEG_DEF   60U
-#define INTERVALO_ENVIO_SEG_DEF     900U
+#define INTERVALO_ENVIO_SEG_DEF     60U
 #define MAX_MUESTRAS_BUFFER         1440U
 #define TAMANO_LOTE_ENVIO           2U
 

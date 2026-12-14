@@ -130,7 +130,8 @@ Esta sección amplía el funcionamiento del sistema. Para ejecutar la entrega, s
 | `python/simulador.py` | Obtención y envío de lecturas de origen simulado. |
 | `ml_engine/` | Preparación de datasets, entrenamiento evaluado, registro de modelos e inferencia con Python/FastAPI. |
 | `db/` | Scripts de referencia del esquema y su evolución; no se necesitan ejecutar para abrir la entrega. |
-| `tests/` | Contratos y pruebas automatizadas del proyecto. |
+| `ml-consola.js` | Monitor de modelos y resultados ML desde una terminal. |
+| `scripts/` | Respaldo, restauración y monitoreo de disponibilidad. |
 
 ### Simulación y recepción de lecturas
 
@@ -140,9 +141,9 @@ El simulador consulta Open-Meteo y estima PM1 como el 70 % de PM2.5. Envía las 
 
 El ESP32 debe estar encendido y configurado con la red, la dirección de la API y los identificadores de la instalación. `IOT_API_KEY` debe coincidir con `API_KEY` del dispositivo. Si cambia `API_PORT`, también debe actualizarse la dirección de destino del ESP32.
 
-Los paneles de administrador y visualizador actualizan las mediciones cada 15 segundos mientras están visibles.
+Los paneles de administrador y visualizador actualizan las mediciones cada 5 segundos mientras están visibles.
 
-También reciben avisos mediante una suscripción HTTP autenticada cuando la API .NET confirma una muestra. PostgreSQL entrega el aviso después del commit y Node ejecuta los observadores de alertas habilitados y de actualización de los paneles. El refresco periódico se conserva como respaldo ante desconexiones. Consultar [Strategy](docs/patron-strategy.md) y [Observer](docs/patron-observer.md) para ver los flujos, archivos y pruebas de ambos patrones.
+También reciben avisos mediante una suscripción HTTP autenticada cuando la API .NET confirma una muestra. PostgreSQL entrega el aviso después del commit y Node ejecuta los observadores de alertas habilitados y de actualización de los paneles. El refresco periódico se conserva como respaldo ante desconexiones.
 
 ### Clima y pronóstico del visualizador
 
@@ -155,7 +156,7 @@ Al iniciar `server.js` se preparan automáticamente las tablas de `db/13_pronost
 ### Modelos y entrenamiento
 
 - `ml_engine/base_datos.py` utiliza `DATABASE_URL` para preparar datasets. El entrenamiento consume esos archivos sin consultar directamente la base.
-- `ml_engine/entrenador.py` ejecuta el ciclo evaluado cuando se invoca sin argumentos. También admite `evaluar --dataset RUTA --proposito calibracion|pronostico|anomalias` y `revertir --clave CLAVE --motivo MOTIVO`. El registro de demostración conserva versiones anteriores y solo activa candidatos que cumplen los criterios de evaluación.
+- `ml_engine/ciclo_automatico.py` prepara y evalúa candidatos según la política. El panel permite solicitar el ciclo y revertir versiones. El registro de demostración conserva versiones anteriores y solo activa candidatos que cumplen los criterios de evaluación.
 - `ml_engine/inferencia.py` expone el servicio FastAPI utilizado por la integración ML. Los archivos `.joblib` forman parte de los artefactos de modelos del proyecto.
 
 PM2.5 contempla horizontes de pronóstico de 1, 3 y 6 horas. La disponibilidad de resultados reales depende de contar con datos y modelos aptos, de acuerdo con el estado de desarrollo indicado al inicio.
@@ -180,39 +181,6 @@ npm.cmd run start:web
 
 `npm.cmd` permite ejecutar npm desde PowerShell cuando la política de ejecución bloquea `npm.ps1`. Los puertos se configuran en `.env` mediante `PORT=3000`, `API_PORT=5051` y `ML_PORT=8000`; si se cambian, ajustar las direcciones de acceso correspondientes.
 
-`npm.cmd test` ejecuta los contratos Node.js y las pruebas Python. Estas pruebas son herramientas de desarrollo y no forman parte de los pasos necesarios para abrir el proyecto.
-
-Para demostrar el recorrido **API → PostgreSQL**, mantener `node iniciar.js` abierto
-y ejecutar `npm.cmd run prueba:ingesta` en una segunda terminal. Envía una sola
-muestra del sensor simulado usando Open-Meteo, muestra sus valores y su identificador,
-la respuesta HTTP de la API y las filas consultadas directamente en PostgreSQL.
-Comprueba que sensor, muestra, variables, unidades, fechas y valores coincidan.
-El comando no inserta por SQL: el único guardado se realiza a través de la API.
-Si ML aparta la muestra, verifica y muestra su almacenamiento en cuarentena.
-La muestra queda registrada como un envío adicional del simulador.
-
-Para demostrar **corrección ML 10 → 21**, ejecutar en otra terminal:
-
-```powershell
-npm.cmd run prueba:correccion
-```
-
-El comando prepara una instancia PostgreSQL local temporal, compila y arranca la
-API .NET y el servicio Python en puertos libres, y envía cuatro muestras completas
-de prueba. Un artefacto real de scikit-learn con la fórmula controlada `y=2x+1`
-transforma el promedio horario original `10` en `21`. El resultado se guarda en
-`ml_demo_resultado` con su versión; `lectura_original` permanece intacta.
-También comprueba reenvíos sin duplicados, repetición sin duplicar resultados,
-ausencia de modelo y falta de datos. Sin modelo se devuelve `10` como
-`no_corregido`; sin datos suficientes no se inventa un valor.
-
-No requiere que `node iniciar.js` esté abierto. Requiere los binarios locales de
-PostgreSQL (en Windows los detecta en Program Files; puede indicarse `PG_BIN`),
-.NET SDK y `.venv` preparado. No usa la conexión de `.env` ni registra estos datos
-en la base compartida. Al terminar apaga sus servicios y deja la evidencia en
-`tmp/correccion-ml-*/resultado.json`. El modelo es un fixture de prueba y no debe
-usarse para corregir mediciones físicas reales.
-
 Para ver ML en una terminal dedicada, mantener `node iniciar.js` abierto y ejecutar
 `npm.cmd run ml:consola` en otra terminal. Muestra los modelos activos al entrar,
 los últimos diez resultados guardados y los nuevos que aparezcan cada 15 segundos.
@@ -225,4 +193,4 @@ el comando. No entrena ni modifica las lecturas originales.
 sensor y `--una-vez` permite consultar los resultados guardados y salir. Se distinguen
 los pronósticos de la corrección y se identifica el respaldo por persistencia.
 
-Para ampliar los detalles de implementación, consultar [Correcciones e integración del 19/11](docs/CORRECCIONES_2026-11-19.md) y [Arranque ML](docs/ARRANQUE_ML_2026-11-19.md).
+Para configurar respaldos, restauración, monitor y HTTPS, consultar [Operación de SCCA](docs/rnf-operacion.md).

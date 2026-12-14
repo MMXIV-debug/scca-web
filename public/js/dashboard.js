@@ -60,7 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
           actualizando = false;
         }
       }
-      setInterval(actualizarMonitoreo, 15000);
+      setInterval(actualizarMonitoreo, 5000);
       window.observarLecturas(token, actualizarMonitoreo);
     } catch (err) {
       console.error(err);

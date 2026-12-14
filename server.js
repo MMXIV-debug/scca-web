@@ -36,6 +36,11 @@ const pool = require('./db/database');
 const UsuarioService = require('./services/usuarioService'); // Aca se importa el facade que encapsula la lógica de negocio para usuarios
 
 app.use(express.json());
+app.use((req, res, next) => {
+  if (req.secure) res.set('Strict-Transport-Security', 'max-age=31536000');
+  next();
+});
+app.get('/api/salud', require('./services/saludService').crearSalud(pool));
 // Compatibilidad con marcadores antiguos: toda la administración vive en dashboard.
 app.get('/cuarentena.html', (req, res) => res.redirect('/dashboard.html#seccion-cuarentena'));
 app.get('/alertas.html', (req, res) => res.redirect('/dashboard.html#seccion-alertas'));
@@ -138,46 +143,6 @@ app.get('/api/visualizador/eventos', auth, (req, res) => eventosLectura.suscribi
 app.get('/api/visualizador/alertas', auth, async (req, res) => {
   try { res.set('Cache-Control', 'no-store').json(await alertas.listarVisualizador()); }
   catch { res.status(503).json({ error: 'Alertas no disponibles.' }); }
-});
-app.get('/api/visualizador/modelos', auth, async (req, res) => {
-  try {
-    let modelos = [];
-    let estadoMl = 'disponible';
-    try {
-      const reg = await require('./services/panelMlService').ml('api/v2/modelos/registro');
-      modelos = reg.activos || (reg.items || []).filter((m) => m.activo);
-    } catch {
-      estadoMl = 'no_disponible';
-    }
-    const [referencias, resultados, sitios] = await Promise.all([
-      pool.query(
-        `SELECT r.id, r.nombre, r.sitio_id, si.nombre AS sitio_nombre, r.calibracion_ref,
-                (SELECT count(*)::int FROM referencia_lectura rl WHERE rl.fuente_id = r.id) AS total_lecturas,
-                (SELECT max(rl.medido_en) FROM referencia_lectura rl WHERE rl.fuente_id = r.id) AS ultima_lectura
-         FROM referencia_fuente r LEFT JOIN sitio si ON si.id = r.sitio_id ORDER BY r.id`,
-      ),
-      pool.query(
-        `SELECT r.id::text, r.periodo_inicio, r.periodo_fin, r.resultado, v.version, v.proposito,
-                v.horizonte_h, v.perfil, v.sensor_id, n.sitio_id, si.nombre AS sitio_nombre
-         FROM ml_demo_resultado r
-         JOIN ml_demo_version v ON v.version = r.version
-         LEFT JOIN sensor s ON s.id = v.sensor_id
-         LEFT JOIN nodo n ON n.id = s.nodo_id
-         LEFT JOIN sitio si ON si.id = n.sitio_id
-         ORDER BY r.id DESC LIMIT 25`,
-      ).catch(() => ({ rows: [] })),
-      pool.query('SELECT id, codigo, nombre FROM sitio ORDER BY id'),
-    ]);
-    res.json({
-      estado_ml: estadoMl,
-      modelos,
-      referencias: referencias.rows,
-      resultados: resultados.rows,
-      sitios: sitios.rows,
-    });
-  } catch {
-    res.status(503).json({ error: 'No se pudo consultar el estado de modelos y referencias.' });
-  }
 });
 function calcularAQI_EPA(pm25) {
   // EPA 2024, PM2.5 24 h: https://www.epa.gov/system/files/documents/2024-02/pm-naaqs-air-quality-index-fact-sheet.pdf
@@ -451,7 +416,7 @@ app.get('/api/admin/metricas-monitoreo', auth, soloAdmin, async (req, res) => {
 
 app.get('/api/admin/sitios-fuentes', auth, async (req, res) => {
   try {
-    const { rows } = await pool.query(`SELECT si.nombre AS sitio,si.latitud,si.longitud,n.id AS nodo_id,n.codigo AS nodo,
+    const { rows } = await pool.query(`SELECT si.id AS sitio_id,si.nombre AS sitio,si.latitud,si.longitud,n.id AS nodo_id,n.codigo AS nodo,
       s.id AS sensor_id,s.origen,s.modelo,
       CASE WHEN s.id IS NULL THEN COALESCE(n.estado,'sin_datos')
            WHEN NOT s.activo THEN 'inactivo'
@@ -543,4 +508,4 @@ app.get('/api/visualizador/clima', auth, async (req, res) => {
   try { res.set('Cache-Control', 'no-store').json(await clima.listar()); }
   catch { res.status(503).json({ error: 'No se pudo consultar el clima guardado. Se reintentará automáticamente.' }); }
 });
-app.listen(PORT, () => console.log(`Servidor iniciado en http://localhost:${PORT}`));
+require('./services/transporteSeguro').escuchar(app, PORT);

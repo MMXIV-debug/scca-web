@@ -4,6 +4,8 @@ venv/
 __pycache__/
 *.py[cod]
 *.log
+logs/
+.tools/
 
 # Carpetas temporales
 tmp/

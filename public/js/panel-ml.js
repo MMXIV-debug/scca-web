@@ -400,7 +400,7 @@ async function inicializarPanelMl(root) {
       ['pares_minimos', 'Pares mínimos de comparación', 24, 100000, 'Número mínimo de horas coincidentes entre sensor y referencia para validar un modelo.'],
       ['test_pct', 'Porcentaje de prueba temporal final (%)', 10, 40, 'Parte final del historial que se reserva solo para evaluar el modelo (ej. 30 % para prueba, 70 % para entrenamiento).'],
       ['mejora_rmse_min_pct', 'Mejora mínima de error RMSE (%)', 20, 100, 'Porcentaje mínimo que el modelo candidato debe reducir el error frente al dato crudo para ser aprobado.'],
-      ['sin_datos_seg', 'Espera mínima sin recepción (segundos)', 60, 604800, 'Segundos sin recibir lecturas antes de disparar una alerta técnica de nodo sin datos (ej. 300 = 5 minutos).'],
+      ['sin_datos_seg', 'Espera mínima sin recepción (segundos)', 60, 300, 'Espera configurada. El umbral efectivo nunca supera 300 segundos (RNF-03).'],
     ]) {
       fields[key] = campo(form, label, 'number', p[key], ayuda);
       fields[key].min = min;
@@ -412,7 +412,7 @@ async function inicializarPanelMl(root) {
       'Margen de recepción (veces el intervalo del sensor)',
       'number',
       p.configuracion.factor_sin_datos || 2,
-      'Cuántos ciclos de envío se toleran de retraso antes de considerar que un nodo dejó de transmitir (mínimo 2).',
+      'Margen por intervalo (mínimo 2), con un límite efectivo de 300 segundos para detectar falta de datos.',
     );
     factor.min = 2;
     factor.max = 100;

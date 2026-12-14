@@ -25,7 +25,6 @@ function completarSwagger(documento) {
       ['get', '/visualizador/semanal', 'Consultar la media semanal'],
       ['get', '/visualizador/clima', 'Consultar el clima y pronóstico meteorológico'],
       ['get', '/visualizador/alertas', 'Consultar alertas visibles'],
-      ['get', '/visualizador/modelos', 'Consultar modelos ML activos, referencias y resultados recientes'],
       ['get', '/visualizador/eventos', 'Suscribirse a eventos de lecturas (SSE)'],
     ]],
     ['Machine Learning', '/api/admin/ml', [

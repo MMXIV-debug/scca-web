@@ -272,7 +272,9 @@ async function iniciar() {
   await esperar(`http://127.0.0.1:${web}/`, async (r) =>
     (await r.text()).toLowerCase().includes('<html'),
   );
-  const url = `http://localhost:${web}/`;
+  const url = process.env.HTTPS_CERT_FILE
+    ? `https://localhost:${process.env.HTTPS_PORT || 3443}/`
+    : `http://localhost:${web}/`;
   console.log(
     `SCCA listo: ${url}\nSwagger: http://localhost:${api}/swagger\nMantén esta ventana abierta. Ctrl+C detiene los servicios iniciados aquí.`,
   );

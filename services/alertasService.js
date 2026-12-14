@@ -28,12 +28,12 @@ function crearAlertasService(pool) {
       const estadoNodos = new Map();
       for (const s of sensores.rows) {
         const intervalo=politica?(politica.configuracion.intervalos_sensor?.[s.id]||(s.origen==='simulado'?900:s.intervalo_muestreo_s)):0;
-        const umbralSensor=politica?Math.max(umbral,intervalo*(politica.configuracion.factor_sin_datos||2)):umbral;
+        // RNF-03: ningún intervalo de captura puede aplazar la detección más de cinco minutos.
+        const umbralSensor=Math.min(300,politica?Math.max(umbral,intervalo*(politica.configuracion.factor_sin_datos||2)):umbral);
         const regla = `SCCA_SIN_DATOS_SENSOR_${s.id}`;
         const previas = await c.query("SELECT id FROM alerta WHERE tipo='tecnica' AND nodo_id=$1 AND regla=$2 AND estado IN ('abierta','atendida') FOR UPDATE", [s.nodo_id, regla]);
         const supervisar = s.activo && !['inactivo', 'mantenimiento'].includes(s.estado);
-        const bmeSimulado = s.origen === 'simulado' && s.modelo === 'BME680';
-        const alertar = supervisar && !bmeSimulado;
+        const alertar = supervisar;
         const segundos = (s.ahora - s.ultima_recepcion) / 1000;
         if (supervisar) {
           const info = estadoNodos.get(s.nodo_id) || { estado: s.estado, supervisados: 0, sinDatos: 0 };
@@ -49,8 +49,7 @@ function crearAlertasService(pool) {
           abiertas++;
         } else if ((!alertar || segundos <= umbralSensor) && previas.rowCount) {
           for (const a of previas.rows) {
-            const motivo = bmeSimulado ? 'BME680 simulado excluido de alertas de recepción'
-              : supervisar ? 'Recepción restablecida' : 'Sensor o nodo fuera de supervisión';
+            const motivo = supervisar ? 'Recepción restablecida' : 'Sensor o nodo fuera de supervisión';
             await c.query("UPDATE alerta SET estado='resuelta',periodo_fin=now(),observacion=$2 WHERE id=$1", [a.id, motivo]);
             await auditar(c, usuario, a.id, 'resolver', motivo, { sensor_id: s.id, umbral_s: umbral });
             resueltas++;
@@ -74,12 +73,7 @@ function crearAlertasService(pool) {
   async function listarVisualizador() {
     const { rows } = await pool.query(`SELECT a.id::text,a.tipo,a.nodo_id,a.regla,a.valor,
       a.calidad,a.periodo_ini,a.estado,a.observacion,a.evidencia FROM alerta a
-      WHERE a.estado IN ('abierta','atendida') AND (
-        a.tipo <> 'tecnica' OR a.calidad IS DISTINCT FROM 'sin_datos' OR EXISTS (
-          SELECT 1 FROM sensor s WHERE s.nodo_id=a.nodo_id AND s.origen='real'
-            AND upper(trim(s.modelo))='BME680' AND a.regla='SCCA_SIN_DATOS_SENSOR_' || s.id::text
-        )
-      ) ORDER BY a.generada_en DESC LIMIT 100`);
+      WHERE a.estado IN ('abierta','atendida') ORDER BY a.generada_en DESC LIMIT 100`);
     return { items: rows };
   }
   async function listar(estado = 'abierta', despuesDe = '0', limite = 50) {
@@ -137,7 +131,7 @@ function iniciarMonitorAlertas(pool) {
     try { await servicio.comprobar(null, process.env.ML_POLITICA_VERSIONADA==='true'?null:Number(process.env.ALERTAS_SIN_DATOS_S || 300)); }
     catch { console.error('No se pudo comprobar inactividad de sensores.'); }
     finally { ejecutando = false; }
-  }, 60000);
+  }, 10000);
   timer.unref(); return timer;
 }
 module.exports = { crearAlertasService, crearRouterAlertas, iniciarMonitorAlertas };

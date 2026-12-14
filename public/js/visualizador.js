@@ -72,7 +72,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function cargarResumen() {
     try {
-      const r = await fetch('/api/visualizador/resumen', { headers: H });
+      const qs = filtroSitio ? `?sitioId=${encodeURIComponent(filtroSitio)}` : '';
+      const r = await fetch(`/api/visualizador/resumen${qs}`, { headers: H });
       if (!r.ok) return;
       const datos = await r.json();
 
@@ -120,9 +121,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!r.ok) return;
       const datos = await r.json();
 
+      if (selSitio) {
+        const mapaSitios = new Map();
+        datos.forEach(d => {
+          if (d.sitio_id != null && !mapaSitios.has(String(d.sitio_id))) mapaSitios.set(String(d.sitio_id), d.sitio);
+        });
+        const actual = selSitio.value;
+        selSitio.replaceChildren(
+          new Option('Todos los sitios', ''),
+          ...[...mapaSitios.entries()].map(([id, nombre]) => new Option(nombre, id))
+        );
+        if (actual && mapaSitios.has(actual)) selSitio.value = actual;
+      }
+
+      const filtrados = filtroSitio ? datos.filter(d => String(d.sitio_id) === filtroSitio) : datos;
+
       const badge = document.getElementById('badge-sitios');
       if (badge) {
-        const nodos = new Set(datos.map(fila => fila.nodo_id || fila.nodo).filter(Boolean));
+        const nodos = new Set(filtrados.map(fila => fila.nodo_id || fila.nodo).filter(Boolean));
         badge.textContent = nodos.size === 1 ? '1 nodo ubicado' : `${nodos.size} nodos ubicados`;
       }
 
@@ -130,12 +146,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!tb) return;
 
       tb.innerHTML = '';
-      if (datos.length === 0) {
-        tb.innerHTML = '<tr><td colspan="5" class="text-center">No hay nodos definidos todavía.</td></tr>';
+      if (filtrados.length === 0) {
+        tb.innerHTML = '<tr><td colspan="5" class="text-center">No hay nodos definidos para este filtro.</td></tr>';
         return;
       }
 
-      datos.forEach(d => {
+      filtrados.forEach(d => {
         const badgeEstado = d.estado === 'activo'
           ? 'bg-success-subtle text-success'
           : d.estado === 'sin_datos'
@@ -164,11 +180,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!tb) return;
 
       tb.innerHTML = '';
-      if (!datos.length) {
-        tb.innerHTML = '<tr><td colspan="5" class="text-center text-secondary py-3">Sin datos registrados.</td></tr>';
+      const listaParam = parametrosParaPanel(datos).filter(d =>
+        (!filtroSitio || d.sitio_id == null || String(d.sitio_id) === filtroSitio) &&
+        (!filtroVariable || d.codigo === filtroVariable)
+      );
+      if (!listaParam.length) {
+        tb.innerHTML = '<tr><td colspan="5" class="text-center text-secondary py-3">Sin datos registrados para el filtro seleccionado.</td></tr>';
         return;
       }
-      parametrosParaPanel(datos).forEach(d => {
+      listaParam.forEach(d => {
         const valor = d.ultima_medicion != null ? parseFloat(d.ultima_medicion).toFixed(2)
           : d.fusion ? 'Sin datos recientes' : 'Sin datos';
         const edad = Date.now() - Date.parse(d.ultima_fecha || '');
@@ -193,7 +213,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let horasGrafico = 168;
   const panelGraficos = crearGraficosMonitoreo(H);
   const { formatoHora } = panelGraficos;
-  const cargarGraficos = () => panelGraficos.cargar(horasGrafico);
+  const cargarGraficos = () => panelGraficos.cargar(horasGrafico, filtroSitio ? { sitioId: filtroSitio } : {});
 
   const FILAS_SEMANAL = [
     { codigo: 'PM1', nombre: 'PM1', unidad: 'µg/m³' },
@@ -210,12 +230,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function cargarSemanal() {
     try {
-      const r = await fetch('/api/visualizador/semanal', { headers: H });
+      const qs = filtroSitio ? `?sitioId=${encodeURIComponent(filtroSitio)}` : '';
+      const r = await fetch(`/api/visualizador/semanal${qs}`, { headers: H });
       if (!r.ok) return;
       const datos = await r.json();
       const tb = document.getElementById('filas-semanal');
       if (!tb) return;
-      tb.innerHTML = FILAS_SEMANAL.flatMap(f => {
+      const filasVisibles = filtroVariable ? FILAS_SEMANAL.filter(f => f.codigo === filtroVariable) : FILAS_SEMANAL;
+      tb.innerHTML = filasVisibles.flatMap(f => {
         const fuentes = datos.filter(d => d.codigo === f.codigo);
         if (!fuentes.length) return [`<tr><td class="fw-bold">${f.nombre}</td><td class="text-end text-muted" colspan="2">${f.codigo === 'VOC' ? 'Próximamente' : 'Sin cobertura suficiente'}</td></tr>`];
         return fuentes.map(d => `<tr>
@@ -317,6 +339,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     cargarGraficos();
   }));
 
+  // Filtros de consulta por sitio y variable
+  const SLIDE_POR_VARIABLE = { PM1: 0, PM25: 0, PM10: 0, TEMP: 1, HUM: 1, CO: 2, PRES: 3, GAS: 4, ALT: 5 };
+  function aplicarFiltros() {
+    filtroSitio = selSitio?.value || '';
+    filtroVariable = selVariable?.value || '';
+    if (filtroSitio && selectorClima && [...selectorClima.options].some(o => o.value === filtroSitio)) {
+      selectorClima.value = filtroSitio;
+      mostrarClima();
+    }
+    if (filtroVariable && filtroVariable in SLIDE_POR_VARIABLE) {
+      const carruselEl = document.getElementById('carrusel-graficos');
+      if (carruselEl && window.bootstrap?.Carousel) {
+        window.bootstrap.Carousel.getOrCreateInstance(carruselEl).to(SLIDE_POR_VARIABLE[filtroVariable]);
+      }
+    }
+    cargarResumen();
+    cargarSitios();
+    cargarParametros();
+    cargarGraficos();
+    cargarSemanal();
+  }
+  selSitio?.addEventListener('change', aplicarFiltros);
+  selVariable?.addEventListener('change', aplicarFiltros);
+  btnLimpiarFiltros?.addEventListener('click', () => {
+    if (selSitio) selSitio.value = '';
+    if (selVariable) selVariable.value = '';
+    aplicarFiltros();
+  });
+
   // Al cambiar de diapositiva, Chart.js recalcula el tamaño (estaba oculta)
   document.getElementById('carrusel-graficos')?.addEventListener('slid.bs.carousel', () => {
     panelGraficos.redimensionar();
@@ -377,7 +428,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         actualizando = false;
       }
     }
-    setInterval(actualizarPanel, 15000);
+    setInterval(actualizarPanel, 5000);
     window.observarLecturas(token, actualizarPanel);
 
   } catch (err) {

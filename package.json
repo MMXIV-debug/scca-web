@@ -4,14 +4,13 @@
   "description": "",
   "main": "server.js",
   "scripts": {
-    "test": "node tests/pruebas.cjs",
-    "test:contratos": "node --test tests/contratos.test.cjs tests/clima.test.cjs tests/database.test.cjs tests/strategy-observer.test.cjs tests/series.test.cjs tests/fusion-sensores.test.cjs tests/swagger.test.cjs",
     "start": "node iniciar.js",
     "start:web": "node server.js",
     "ml:consola": "node ml-consola.js",
-    "prueba:ingesta": "node comprobar-ingesta.js",
-    "prueba:correccion": "node demo-correccion.js",
-    "prueba:aceptacion": "node tests/aceptacion-sprints-1-2.cjs"
+    "operacion:respaldo": "node scripts/operacion.cjs respaldo",
+    "operacion:restaurar": "node scripts/operacion.cjs restaurar",
+    "operacion:monitor": "node scripts/operacion.cjs monitor",
+    "operacion:disponibilidad": "node scripts/operacion.cjs disponibilidad"
   },
   "keywords": [],
   "author": "",

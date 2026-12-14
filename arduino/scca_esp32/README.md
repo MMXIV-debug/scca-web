@@ -4,7 +4,7 @@ Firmware de captura y envío resiliente para ESP32 compatible con la API .NET (`
 
 ## Características (Sprint 2)
 
-- **Captura y envío configurables:** captura por defecto cada `60 s` y envía lotes cada `900 s` (`15 min`). Pueden cambiarse sin recompilar mediante comandos Serial (`SET_CAP <seg>`, `SET_ENV <seg>`) persistidos en NVS (`Preferences`).
+- **Captura y envío configurables:** captura y envía por defecto cada `60 s`, para respetar la supervisión de cinco minutos. Pueden cambiarse sin recompilar mediante comandos Serial (`SET_CAP <seg>`, `SET_ENV <seg>`) persistidos en NVS (`Preferences`). Una placa ya programada conserva su intervalo anterior: usar `SET_ENV 60` y comprobar `STATUS`.
 - **24 horas sin conexión (`1.440` muestras):** guarda cada muestra en un buffer circular binario (`/buffer_scca.bin`, ~62 KB en `LittleFS`) con CRC32 y punteros en NVS, resistiendo cortes de WiFi y reinicios eléctricos.
 - **Reenvío sin duplicados:** cada muestra lleva un `idMuestra` monotónico único persistido en NVS y fecha `medidoEn` UTC por NTP. Al reconectar, los códigos `201` (guardada/cuarentena) y `409` (ya recibida) confirman la entrega y retiran la muestra de la cola; solo errores de red/`5xx` la retienen para reintento.
 - **Perfiles físicos:** soporta **BME680** (`TEMP` °C, `HUM` %, `PRES` hPa, `GAS` ohm) y **DHT11** (`TEMP` °C, `HUM` %) seleccionando `#define PERFIL_BME680` o `#define PERFIL_DHT11` en `config.h`.

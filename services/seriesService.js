@@ -123,7 +123,7 @@ async function resumen(pool, calcular, q) {
   };
   const counts = (
     await pool.query(
-      "SELECT (SELECT count(*)::int FROM sitio) AS sitios_definidos,(SELECT count(*)::int FROM nodo WHERE estado='activo') AS nodos_ubicados",
+      "SELECT (SELECT count(*)::int FROM sitio) AS sitios_definidos,(SELECT count(*)::int FROM nodo) AS nodos_ubicados",
     )
   ).rows[0];
   if (fuente) {

@@ -3,7 +3,7 @@
  *
  * Funcionalidades:
  *  - Soporte configurable para BME680 (TEMP, HUM, PRES, GAS) y DHT11 (TEMP, HUM).
- *  - Intervalos de captura (defecto 60 s) y envío en lote (defecto 900 s = 15 min)
+ *  - Intervalos de captura y envío en lote (defecto 60 s)
  *    configurables por Serial y persistidos en NVS (Preferences).
  *  - Buffer circular persistente en LittleFS con capacidad para 1440 muestras
  *    (24 horas continuas sin conexión a red, sobrevive reinicios).
@@ -21,6 +21,7 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <HTTPClient.h>
+#include <WiFiClientSecure.h>
 #include <LittleFS.h>
 #include <Preferences.h>
 #include <ArduinoJson.h>
@@ -284,9 +285,17 @@ static bool enviarLotePendiente() {
   String payload;
   serializeJson(doc, payload);
 
+  WiFiClientSecure tls;
   HTTPClient http;
   String url = String(API_BASE_URL) + String(API_ENDPOINT_LOTE);
-  http.begin(url);
+  if (url.startsWith("https://")) {
+    if (strlen(API_TLS_CA_CERT) == 0) {
+      Serial.println("[TLS] Configura la CA del servidor. Se conserva la cola pendiente.");
+      return false;
+    }
+    tls.setCACert(API_TLS_CA_CERT);
+    if (!http.begin(tls, url)) return false;
+  } else if (!http.begin(url)) return false;
   http.setTimeout(HTTP_TIMEOUT_MS);
   http.addHeader("Content-Type", "application/json");
   http.addHeader("X-Api-Key", API_KEY_IOT);
