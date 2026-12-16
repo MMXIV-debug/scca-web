@@ -479,15 +479,13 @@ window.cargarTodo = async function() {
 
 
   async function cargarSitios() {
+    const tb = document.getElementById('filas-sitios');
+    if (!tb) return;
     try {
       const r = await fetch('/api/admin/sitios-fuentes', { headers: H });
-      if (!r.ok) return;
+      if (!r.ok) throw new Error('Sitios y fuentes: HTTP ' + r.status);
       const datos = await r.json();
       document.getElementById('badge-sitios').textContent = `${new Set(datos.map(d=>d.nodo_id || d.nodo).filter(Boolean)).size} nodos ubicados`;
-      
-      // Asume que tienes un <tbody> con id="filas-sitios"
-      const tb = document.getElementById('filas-sitios'); 
-      if(!tb) return;
       
       tb.innerHTML = '';
       if(datos.length === 0) {
@@ -509,7 +507,12 @@ window.cargarTodo = async function() {
           </tr>
         `;
       });
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      console.error(e);
+      if (!tb.querySelector('td:not([colspan])')) {
+        tb.innerHTML = '<tr><td colspan="5" class="text-center">No se pudieron cargar los nodos. Recarga la página para reintentar.</td></tr>';
+      }
+    }
   }
 
   async function cargarParametros() {

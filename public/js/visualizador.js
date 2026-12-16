@@ -116,9 +116,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function cargarSitios() {
+    const tb = document.getElementById('filas-sitios');
+    if (!tb) return;
     try {
       const r = await fetch('/api/admin/sitios-fuentes', { headers: H });
-      if (!r.ok) return;
+      if (!r.ok) throw new Error('Sitios y fuentes: HTTP ' + r.status);
       const datos = await r.json();
 
       if (selSitio) {
@@ -142,9 +144,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         badge.textContent = nodos.size === 1 ? '1 nodo ubicado' : `${nodos.size} nodos ubicados`;
       }
 
-      const tb = document.getElementById('filas-sitios');
-      if (!tb) return;
-
       tb.innerHTML = '';
       if (filtrados.length === 0) {
         tb.innerHTML = '<tr><td colspan="5" class="text-center">No hay nodos definidos para este filtro.</td></tr>';
@@ -167,7 +166,12 @@ document.addEventListener('DOMContentLoaded', async () => {
           </tr>
         `;
       });
-    } catch (e) { console.error(e); }
+    } catch (e) {
+      console.error(e);
+      if (!tb.querySelector('td:not([colspan])')) {
+        tb.innerHTML = '<tr><td colspan="5" class="text-center">No se pudieron cargar los nodos. Recarga la página para reintentar.</td></tr>';
+      }
+    }
   }
 
   async function cargarParametros() {

@@ -416,6 +416,8 @@ app.get('/api/admin/metricas-monitoreo', auth, soloAdmin, async (req, res) => {
 
 app.get('/api/admin/sitios-fuentes', auth, async (req, res) => {
   try {
+    const omitidos = (process.env.SCCA_SIMULADORES_OMITIDOS || '').split(',').map(Number)
+      .filter(id => Number.isInteger(id) && id > 0 && id <= 2147483647);
     const { rows } = await pool.query(`SELECT si.id AS sitio_id,si.nombre AS sitio,si.latitud,si.longitud,n.id AS nodo_id,n.codigo AS nodo,
       s.id AS sensor_id,s.origen,s.modelo,
       CASE WHEN s.id IS NULL THEN COALESCE(n.estado,'sin_datos')
