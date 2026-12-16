@@ -421,13 +421,16 @@ app.get('/api/admin/sitios-fuentes', auth, async (req, res) => {
       CASE WHEN s.id IS NULL THEN COALESCE(n.estado,'sin_datos')
            WHEN NOT s.activo THEN 'inactivo'
            WHEN n.estado IN ('inactivo','mantenimiento') THEN n.estado
+           WHEN s.origen='simulado' AND s.id=ANY($1::int[]) THEN 'apagado'
            WHEN GREATEST(ev.ultima,lo.ultima) >= now()-make_interval(secs=>GREATEST(1800,
              3*CASE WHEN s.origen='simulado' THEN 900 ELSE COALESCE(n.intervalo_muestreo_s,60) END)) THEN 'activo'
            ELSE 'sin_datos' END AS estado
-      FROM sitio si LEFT JOIN nodo n ON n.sitio_id=si.id LEFT JOIN sensor s ON s.nodo_id=n.id
+      FROM sitio si LEFT JOIN nodo n ON n.sitio_id=si.id AND n.codigo<>'NODO-UNIVALLE'
+      LEFT JOIN sensor s ON s.nodo_id=n.id AND NOT (n.codigo='NODO-PY-01' AND s.codigo='DHT11-PRUEBA')
       LEFT JOIN LATERAL (SELECT MAX(e.medido_en) AS ultima FROM evaluacion_muestra e WHERE e.sensor_id=s.id) ev ON true
       LEFT JOIN LATERAL (SELECT MAX(l.medido_en) AS ultima FROM lectura_original l WHERE l.sensor_id=s.id) lo ON true
-      ORDER BY si.id,n.id,s.id`);
+      WHERE si.codigo<>'SCZ-Univalle'
+      ORDER BY si.id,n.id,s.id`, [omitidos]);
     res.json(rows);
   } catch (e) { res.status(500).json({ error: 'Error cargando sitios' }); }
 });

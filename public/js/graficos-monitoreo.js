@@ -168,3 +168,11 @@ function crearGraficosMonitoreo(H) {
 
   return { cargar: cargarGraficos, formatoHora, redimensionar: () => Object.values(graficos).forEach(g => g.resize()) };
 }
+
+function nombreFuenteMonitoreo(d) {
+  if (String(d.modelo || '').trim().toUpperCase() === 'BME680') {
+    if (d.origen === 'real') return 'BME680 · Físico';
+    return d.nodo === 'BME680-SUR' ? 'BME680 · Real' : 'BME680 · Demostración';
+  }
+  return d.origen === 'simulado' ? 'Simulado · Python' : d.origen === 'real' ? 'Real' : '—';
+}

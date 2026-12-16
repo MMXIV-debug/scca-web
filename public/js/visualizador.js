@@ -162,8 +162,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             <td class="fw-bold">${esc(d.sitio)}</td>
             <td>Lat: ${d.latitud}, Lon: ${d.longitud}</td>
             <td>${esc(nombrePresentado(d.nodo || '—',d))}</td>
-            <td>${esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? 'Simulado' : 'Real'}</td>
-            <td><span class="badge ${badgeEstado}">${esc(d.estado === 'sin_datos' ? 'Sin datos recientes' : d.estado)}</span></td>
+            <td>${nombreFuenteMonitoreo(d)}</td>
+            <td><span class="badge ${badgeEstado}">${esc(d.estado === 'sin_datos' ? 'Sin datos recientes' : d.estado === 'apagado' ? 'Apagado' : d.estado)}</span></td>
           </tr>
         `;
       });
