@@ -124,10 +124,12 @@ async function iniciar() {
       if (codigoPg !== 0) throw new Error('No se pudo iniciar PostgreSQL local.');
     }
   }
-  const bmeActivo = process.env.SIMULADOR_BME_HABILITADO === 'true' && !process.argv.includes('--sin-bme');
-  const sensorBme = Number(process.env.SIMULADOR_BME_SENSOR_ID);
-  if (bmeActivo && (!Number.isSafeInteger(sensorBme) || sensorBme <= 0))
-    throw new Error('Configura SIMULADOR_BME_SENSOR_ID para el sensor BME simulado.');
+  const flags = new Set(process.argv.slice(2));
+  const sinSimuladores = flags.has('--sin-simuladores');
+  const sinDemostracion = flags.has('--sin-demostracion') || flags.has('--sin-bme');
+  const idConfigurado = process.env.SIMULADOR_BME_SENSOR_ID;
+  const contaminantesActivo = !sinSimuladores && !flags.has('--sin-simulador') &&
+    process.env.SIMULADOR_HABILITADO !== 'false';
   for (let intento = 1; intento <= 3; intento++) {
     const cliente = new Client({
       connectionString: process.env.DATABASE_URL,
@@ -172,28 +174,38 @@ async function iniciar() {
     connectionString: process.env.DATABASE_URL,
     connectionTimeoutMillis: 5000,
   });
-  let nodoBme;
+  let catalogo;
   try {
     await esquema.connect();
     await esquema.query('SELECT admin_principal, administrador_desde FROM usuario LIMIT 0');
-    if (bmeActivo) {
-      const { rows } = await esquema.query(`SELECT s.id,s.nodo_id FROM sensor s JOIN nodo n ON n.id=s.nodo_id
-        WHERE s.id=$1 AND s.activo AND s.origen='simulado' AND upper(trim(s.modelo))='BME680'
-        AND n.intervalo_muestreo_s=60 AND
-        (SELECT count(DISTINCT v.codigo) FROM sensor_variable sv JOIN variable v ON v.id=sv.variable_id
-         WHERE sv.sensor_id=s.id AND v.codigo IN ('TEMP','HUM','PRES','GAS'))=4`, [sensorBme]);
-      if (!rows.length) throw new Error('BME_CONFIG');
-      nodoBme = rows[0].nodo_id;
-    }
-  } catch (error) {
-    if (error.message === 'BME_CONFIG') throw new Error('El sensor BME simulado no está activo o no tiene las cuatro variables y un intervalo de 60 segundos.');
-    throw new Error(
-      'Falta preparar el esquema de usuarios. Revisa la conexión y aplica db/03_jerarquia_admin.sql con el propietario de las tablas.',
-    );
+    ({ rows: catalogo } = await esquema.query(`SELECT s.id, s.nodo_id, s.codigo,
+      (s.activo AND s.origen='simulado' AND upper(trim(s.modelo))='BME680'
+       AND n.intervalo_muestreo_s=60 AND
+       (SELECT count(DISTINCT v.codigo) FROM sensor_variable sv JOIN variable v ON v.id=sv.variable_id
+        WHERE sv.sensor_id=s.id AND v.codigo IN ('TEMP','HUM','PRES','GAS'))=4) AS bme_valido
+      FROM sensor s JOIN nodo n ON n.id=s.nodo_id
+      WHERE s.codigo IN ('SENS-SIM','BME680-SIM-LOCAL','BME680-SUR')
+      OR s.id::text=$1 OR s.id::text=$2`, [idConfigurado || '', process.env.SIMULADOR_SENSOR_ID || '']));
   } finally {
     await esquema.end();
   }
-  if (bmeActivo) {
+
+  const centro = catalogo.find(s => String(s.id) === process.env.SIMULADOR_SENSOR_ID) ||
+    catalogo.find(s => s.codigo === 'SENS-SIM');
+  const sur = catalogo.find(s => s.codigo === 'BME680-SUR');
+  const demostracion = catalogo.find(s => s.codigo === 'BME680-SIM-LOCAL') ||
+    catalogo.find(s => String(s.id) === idConfigurado && s.id !== sur?.id);
+  const bmeActivos = sinSimuladores ? [] : [
+    sur,
+    !sinDemostracion && process.env.SIMULADOR_BME_HABILITADO !== 'false' ? demostracion : null,
+  ].filter(Boolean);
+  const omitidos = [
+    !contaminantesActivo ? centro?.id : null,
+    ...[sur, demostracion].filter(s => s && !bmeActivos.includes(s)).map(s => s.id),
+  ].filter(Boolean);
+
+  for (const { id: sensorBme, nodo_id: nodoBme, bme_valido } of bmeActivos) {
+    if (!bme_valido) throw new Error(`Configuración BME680 incompleta para el sensor ${sensorBme}.`);
     const directorio = process.env.ML_REGISTRO_DIR || path.join(__dirname, 'ml_engine/registro_modelos_demo');
     const claveBme = `nodo_${nodoBme}/sensor_${sensorBme}/bme680/anomalias/TEMP`;
     const leerDetectorBme = () => {
@@ -224,6 +236,7 @@ async function iniciar() {
   const entorno = {
     ...process.env,
     PORT: String(web),
+    SCCA_SIMULADORES_OMITIDOS: omitidos.join(','),
     ASPNETCORE_ENVIRONMENT: 'Development',
     SIMULADOR_API_URL: `http://127.0.0.1:${api}/api/lecturas`,
     Iot__ApiKey: clave,
@@ -280,12 +293,11 @@ async function iniciar() {
   );
   // El proveedor de demostración no determina la disponibilidad del sistema.
   // Su bucle maneja fallos y reintenta; no se exige una inserción para abrir la web.
-  const contaminantesActivo = !process.argv.includes('--sin-simulador') && process.env.SIMULADOR_HABILITADO !== 'false';
-  if (contaminantesActivo || bmeActivo) {
+  if (contaminantesActivo || bmeActivos.length) {
     try {
       await esperar(`http://127.0.0.1:${ml}/openapi.json`, async r => !!(await r.json()).paths);
     } catch {
-      if (bmeActivo) throw new Error('ML no quedó disponible; se detiene el ensayo BME para evitar enviar muestras sin evaluación.');
+      if (bmeActivos.length) throw new Error('ML no quedó disponible; se detiene el ensayo BME para evitar enviar muestras sin evaluación.');
       console.warn('ML todavía no está disponible; el simulador esperará al próximo arranque para evitar enviar sin evaluación.');
       return;
     }
@@ -293,7 +305,7 @@ async function iniciar() {
       ejecutar('simulador continuo', python, ['-u', 'python/simulador.py'], entorno, true, false);
     if (bmeActivo)
       ejecutar('BME680 de demostración', python,
-        ['-u', 'python/simulador_bme680.py', '--sensor-id', String(sensorBme), '--api', `http://127.0.0.1:${api}`, '--intervalo-s', '60'],
+        ['-u', 'python/simulador_bme680.py', '--sensor-id', String(sensorBme), '--api', `http://127.0.0.1:${api}`, '--intervalo-s', '60', '--espera-real-s', '0', '--anomalias-por-hora', '0'],
         entorno, true, false);
   }
   if (!process.argv.includes('--sin-navegador')) {
