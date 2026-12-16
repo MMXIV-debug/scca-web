@@ -441,24 +441,21 @@ async function cargarParametros(req, res, combinar = false) {
   try {
     const { rows } = await pool.query(`SELECT v.codigo,v.nombre AS parametro,u.simbolo AS unidad,
       s.id AS sensor_id,s.nodo_id,n.sitio_id,si.nombre AS sitio_nombre,s.origen,s.modelo,l.valor AS ultima_medicion,l.medido_en AS ultima_fecha,l.calidad,
-      e.evidencia->>'altitudAproximadaM' AS altitud
+      CASE WHEN jsonb_typeof(e.evidencia->'altitudAproximadaM')='number'
+        THEN e.evidencia->>'altitudAproximadaM' END AS altitud
       FROM sensor s JOIN nodo n ON n.id=s.nodo_id LEFT JOIN sitio si ON si.id=n.sitio_id
       JOIN sensor_variable sv ON sv.sensor_id=s.id JOIN variable v ON sv.variable_id=v.id
       JOIN unidad u ON u.id=v.unidad_id
-      LEFT JOIN LATERAL (SELECT valor,medido_en,id_muestra,calidad FROM lectura_original
-        WHERE sensor_id=s.id AND variable_id=v.id AND calidad='valida' ORDER BY medido_en DESC,id DESC LIMIT 1) l ON true
+      JOIN LATERAL (SELECT valor,medido_en,id_muestra,calidad FROM lectura_original
+        WHERE sensor_id=s.id AND variable_id=v.id AND calidad='valida'
+          AND medido_en BETWEEN now() - interval '30 minutes' AND now()
+        ORDER BY medido_en DESC,id DESC LIMIT 1) l ON true
       LEFT JOIN evaluacion_muestra e ON v.codigo='PRES' AND e.sensor_id=s.id AND e.id_muestra=l.id_muestra
-      WHERE s.activo ORDER BY s.id,v.id`);
-    for (const fila of rows.filter(r => r.codigo === 'PRES' && r.modelo.trim().toUpperCase() === 'BME680')) {
+      WHERE s.activo AND n.estado='activo' ORDER BY s.id,v.id`);
+    for (const fila of rows.filter(r => r.codigo === 'PRES' && r.altitud != null && r.modelo.trim().toUpperCase() === 'BME680')) {
       rows.push({
         ...fila, codigo: 'ALT', parametro: 'Altitud aproximada', unidad: 'm',
-        ultima_medicion: fila.altitud, ultima_fecha: fila.altitud == null ? null : fila.ultima_fecha
-      });
-    }
-    for (const [codigo, parametro, unidad] of [['PRES', 'Presión atmosférica', 'hPa'], ['GAS', 'Resistencia de gas', 'Ω'], ['ALT', 'Altitud aproximada', 'm']]) {
-      if (!rows.some(r => r.codigo === codigo)) rows.push({
-        codigo, parametro, unidad, modelo: 'BME680',
-        origen: 'real', ultima_medicion: null, ultima_fecha: null
+        ultima_medicion: fila.altitud
       });
     }
     if (combinar) {

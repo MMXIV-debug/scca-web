@@ -48,7 +48,8 @@ async function evaluar(body, modeloActivo) {
 function filtrosReportes(q) {
   const sensor = Number(q.sensorId),
     cursor = q.despuesDe || '0';
-  if (!Number.isSafeInteger(sensor) || sensor <= 0 || !/^\d{1,18}$/.test(cursor))
+  if (!Number.isSafeInteger(sensor) || sensor <= 0 || !/^\d{1,19}$/.test(cursor)
+      || BigInt(cursor) > 9223372036854775807n)
     throw fallo(400, 'Sensor o cursor inválido.');
   const desde = q.desde ? new Date(q.desde) : new Date(Date.now() - 7 * 86400000),
     hasta = q.hasta ? new Date(q.hasta) : new Date();
@@ -63,14 +64,24 @@ function filtrosReportes(q) {
 }
 async function reportes(pool, q, limite = 100) {
   const params = filtrosReportes(q);
+  const tipo = q.tipo ?? 'horarios';
+  if (!['horarios', 'muestras'].includes(tipo))
+    throw fallo(400, 'Tipo de reporte inválido.');
+  const muestras = tipo === 'muestras';
   const { rows } = await pool.query(
-    `SELECT r.id::text,r.periodo_inicio,r.periodo_fin,r.resultado,v.version,v.proposito,v.horizonte_h,v.perfil,v.sensor_id FROM ml_demo_resultado r JOIN ml_demo_version v ON v.version=r.version WHERE v.sensor_id=$1 AND r.id>$2 AND r.periodo_inicio>=$3 AND r.periodo_inicio<$4 ORDER BY r.id LIMIT $5`,
+    muestras
+      ? `SELECT id_muestra::text, sensor_id, perfil, origen, medido_en, evaluado_en,
+          estado, es_anomalia, modelo_version
+         FROM evaluacion_muestra
+         WHERE sensor_id=$1 AND id_muestra>$2 AND medido_en>=$3 AND medido_en<$4
+         ORDER BY id_muestra LIMIT $5`
+      : `SELECT r.id::text,r.periodo_inicio,r.periodo_fin,r.resultado,v.version,v.proposito,v.horizonte_h,v.perfil,v.sensor_id FROM ml_demo_resultado r JOIN ml_demo_version v ON v.version=r.version WHERE v.sensor_id=$1 AND r.id>$2 AND r.periodo_inicio>=$3 AND r.periodo_inicio<$4 ORDER BY r.id LIMIT $5`,
     [...params, limite],
   );
   return {
     items: rows,
-    siguiente_despues_de: rows.at(-1)?.id || params[1],
-    ambito: 'demostracion',
+    siguiente_despues_de: rows.at(-1)?.[muestras ? 'id_muestra' : 'id'] || params[1],
+    ambito: muestras ? 'ingesta' : 'demostracion',
     desde: params[2],
     hasta: params[3],
   };
@@ -242,7 +253,11 @@ function crearRouterPanelMl(pool, auth, soloAdmin) {
       const d = await reportes(pool, { ...req.query, despuesDe: '0' }, 10001);
       if (d.items.length > 10000)
         throw fallo(413, 'El periodo supera 10000 resultados. Acorta el rango para exportar.');
-      const keys = [
+      const muestras = d.ambito === 'ingesta';
+      const keys = muestras ? [
+        'id_muestra', 'sensor_id', 'perfil', 'origen', 'medido_en', 'evaluado_en',
+        'estado', 'es_anomalia', 'modelo_version',
+      ] : [
         'id',
         'sensor_id',
         'perfil',
@@ -269,7 +284,7 @@ function crearRouterPanelMl(pool, auth, soloAdmin) {
         '"';
       res
         .set('Content-Type', 'text/csv; charset=utf-8')
-        .set('Content-Disposition', 'attachment; filename="reporte-ml.csv"')
+        .set('Content-Disposition', `attachment; filename="${muestras ? 'evaluaciones-ml.csv' : 'reporte-ml.csv'}"`)
         .send(
           '\ufeff' +
             [

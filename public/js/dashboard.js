@@ -521,29 +521,26 @@ window.cargarTodo = async function() {
       if (!r.ok) return;
       const datos = await r.json();
       
-      // Asume que tienes un <tbody> con id="filas-parametros"
       const tb = document.getElementById('filas-parametros');
-      if(!tb) return;
+      if (!tb) return;
 
-      tb.innerHTML = '';
-      parametrosParaPanel(datos).forEach(d => {
-        const valor = d.ultima_medicion != null ? parseFloat(d.ultima_medicion).toFixed(2)
-          : d.fusion ? 'Sin datos recientes' : 'Sin datos';
-        const edad = Date.now() - Date.parse(d.ultima_fecha || '');
-        const reciente = Number.isFinite(edad) && edad >= 0 && edad <= 30 * 60 * 1000;
-        const fecha = d.ultima_fecha
-          ? new Date(d.ultima_fecha).toLocaleString('es-BO', { timeZone: 'America/La_Paz' })
-            + (reciente ? '' : ' · lectura desactualizada')
-          : '';
-        tb.innerHTML += `
+      const listaParam = parametrosParaPanel(datos);
+      if (!listaParam.length) {
+        tb.innerHTML = '<tr><td colspan="4" class="text-center text-secondary py-3">Sin mediciones recientes de fuentes activas.</td></tr>';
+        return;
+      }
+      tb.innerHTML = listaParam.map(d => {
+        const valor = Number(d.ultima_medicion).toFixed(2);
+        const fecha = new Date(d.ultima_fecha).toLocaleString('es-BO', { timeZone: 'America/La_Paz' });
+        return `
           <tr>
             <td class="fw-bold">${esc(d.parametro)}</td>
             <td>${esc(d.unidad)}</td>
             <td>${d.fusion ? esc(describirFusion(d)) : esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? (d.codigo === 'PM1' ? 'Estimado · 70 % de PM2.5' : 'Simulado · Open-Meteo') : origenFisico(d)}</td>
-            <td class="${d.ultima_medicion != null && reciente ? 'text-success fw-bold' : 'text-muted'}">${valor}<small class="d-block text-secondary">${fecha}</small></td>
+            <td class="text-success fw-bold">${valor}<small class="d-block text-secondary">${esc(fecha)}</small></td>
           </tr>
         `;
-      });
+      }).join('');
     } catch (e) { console.error(e); }
   }
 

@@ -51,7 +51,7 @@ function crearGraficosMonitoreo(H) {
   ];
 
   const graficos = {};
-
+  let ultimaSolicitud = 0;
 
   const esModoOscuro = () => document.documentElement.getAttribute('data-bs-theme') === 'dark';
   const colorSerie = s => (esModoOscuro() && s.colorOscuro ? s.colorOscuro : s.color);
@@ -92,11 +92,13 @@ function crearGraficosMonitoreo(H) {
   }
 
   async function cargarGraficos(horasGrafico = 24, filtros = {}) {
+    const solicitud = ++ultimaSolicitud;
     try {
       const sufijo = filtros.sitioId ? `&sitioId=${encodeURIComponent(filtros.sitioId)}` : '';
       const r = await fetch(`/api/visualizador/series?horas=${horasGrafico}${sufijo}`, { headers: H });
       if (!r.ok) return;
       const filas = await r.json();
+      if (solicitud !== ultimaSolicitud) return;
 
       // Eje X común: todas las horas que existen, ordenadas
       const horas = [...new Set(filas.map(f => f.hora))].sort();
@@ -108,6 +110,7 @@ function crearGraficosMonitoreo(H) {
       const { texto, grilla } = paletaGrafico();
 
       CONFIG_GRAFICOS.filter(cfg => document.getElementById(cfg.id)).forEach(cfg => {
+        const canvas = document.getElementById(cfg.id);
         const datasets = cfg.series.flatMap(s => [...new Map(filas.filter(f=>f.codigo===s.codigo).map(f=>[f.sensor_id,f])).values()].map(f=>{
           const c = colorSerie(s);
           return {
@@ -124,7 +127,24 @@ function crearGraficosMonitoreo(H) {
             pointHoverRadius: 5,
             spanGaps: false       // no presentar huecos como mediciones continuas
           };
-        }));
+        })).filter(serie => serie.data.some(valor => valor != null));
+
+        let aviso = canvas.parentElement.querySelector('.grafico-sin-datos');
+        if (!aviso) {
+          aviso = document.createElement('p');
+          aviso.className = 'grafico-sin-datos text-secondary';
+          aviso.setAttribute('role', 'status');
+          aviso.textContent = 'Sin lecturas disponibles para estas variables en el sitio y período seleccionados.';
+          canvas.after(aviso);
+        }
+        const sinDatos = datasets.length === 0;
+        canvas.hidden = sinDatos;
+        aviso.hidden = !sinDatos;
+        if (sinDatos) {
+          graficos[cfg.id]?.destroy();
+          delete graficos[cfg.id];
+          return;
+        }
 
         if (graficos[cfg.id]) {              // ya existe: solo actualizar datos
           graficos[cfg.id].data.labels = etiquetas;
@@ -134,7 +154,7 @@ function crearGraficosMonitoreo(H) {
         }
 
         const dobleEje = cfg.series.some(s => s.eje === 'y1');
-        graficos[cfg.id] = new Chart(document.getElementById(cfg.id), {
+        graficos[cfg.id] = new Chart(canvas, {
           type: 'line',
           data: { labels: etiquetas, datasets },
           options: {

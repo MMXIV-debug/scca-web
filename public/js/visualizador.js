@@ -183,33 +183,27 @@ document.addEventListener('DOMContentLoaded', async () => {
       const tb = document.getElementById('filas-parametros');
       if (!tb) return;
 
-      tb.innerHTML = '';
-      const listaParam = parametrosParaPanel(datos).filter(d =>
-        (!filtroSitio || d.sitio_id == null || String(d.sitio_id) === filtroSitio) &&
+      const listaParam = parametrosParaPanel(datos.filter(d =>
+        (!filtroSitio || String(d.sitio_id) === filtroSitio) &&
         (!filtroVariable || d.codigo === filtroVariable)
-      );
+      ));
       if (!listaParam.length) {
-        tb.innerHTML = '<tr><td colspan="5" class="text-center text-secondary py-3">Sin datos registrados para el filtro seleccionado.</td></tr>';
+        tb.innerHTML = '<tr><td colspan="5" class="text-center text-secondary py-3">Sin mediciones recientes de fuentes activas para la selección actual.</td></tr>';
         return;
       }
-      listaParam.forEach(d => {
-        const valor = d.ultima_medicion != null ? parseFloat(d.ultima_medicion).toFixed(2)
-          : d.fusion ? 'Sin datos recientes' : 'Sin datos';
-        const edad = Date.now() - Date.parse(d.ultima_fecha || '');
-        const reciente = Number.isFinite(edad) && edad >= 0 && edad <= 30 * 60 * 1000;
-        const calidad = d.ultima_medicion != null ? (d.calidad || 'valida') : 'sin_datos';
-        const badgeCalidad = calidad === 'valida' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary';
-        const fechaTxt = d.ultima_fecha ? `${new Date(d.ultima_fecha).toLocaleString("es-BO", { timeZone: "America/La_Paz" })} · ${formatearAntiguedad(d.ultima_fecha)}${reciente ? '' : ' · lectura desactualizada'}` : 'Sin fecha';
-        tb.innerHTML += `
+      tb.innerHTML = listaParam.map(d => {
+        const valor = Number(d.ultima_medicion).toFixed(2);
+        const fechaTxt = `${new Date(d.ultima_fecha).toLocaleString('es-BO', { timeZone: 'America/La_Paz' })} · ${formatearAntiguedad(d.ultima_fecha)}`;
+        return `
           <tr>
             <td class="fw-bold">${esc(d.parametro)}</td>
             <td>${esc(d.unidad)}</td>
             <td>${d.fusion ? esc(describirFusion(d)) : esBmePresentadoComoReal(d) ? 'Real' : d.origen === 'simulado' ? 'Simulado' : origenFisico(d)}</td>
-            <td><span class="badge ${badgeCalidad}">${esc(calidad)}</span></td>
-            <td class="${d.ultima_medicion != null && reciente ? 'text-success fw-bold' : 'text-muted'}">${valor}<small class="d-block text-secondary">${esc(fechaTxt)}</small></td>
+            <td><span class="badge bg-success-subtle text-success">${esc(d.calidad || 'valida')}</span></td>
+            <td class="text-success fw-bold">${valor}<small class="d-block text-secondary">${esc(fechaTxt)}</small></td>
           </tr>
         `;
-      });
+      }).join('');
     } catch (e) { console.error(e); }
   }
 
@@ -243,7 +237,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const filasVisibles = filtroVariable ? FILAS_SEMANAL.filter(f => f.codigo === filtroVariable) : FILAS_SEMANAL;
       tb.innerHTML = filasVisibles.flatMap(f => {
         const fuentes = datos.filter(d => d.codigo === f.codigo);
-        if (!fuentes.length) return [`<tr><td class="fw-bold">${f.nombre}</td><td class="text-end text-muted" colspan="2">${f.codigo === 'VOC' ? 'Próximamente' : 'Sin cobertura suficiente'}</td></tr>`];
+        if (!fuentes.length) return [`<tr><td class="fw-bold">${f.nombre}</td><td class="text-end text-muted" colspan="2">${f.codigo === 'VOC' ? 'Próximamente' : 'Sin lecturas disponibles'}</td></tr>`];
         return fuentes.map(d => `<tr>
           <td class="fw-bold">${f.nombre}<small class="d-block text-secondary">${d.fusion ? `Sitio ${d.sitio_id} · DHT11/BME680` : `Sensor ${d.sensor_id} · ${esc(origenPresentado(d))}`} · ${d.horas_con_datos ?? d.horas_validas} h con lecturas · ${d.horas_validas} h con cobertura suficiente${d.incluye_parciales ? ' · incluye datos parciales' : ''}</small></td>
           <td class="text-end">${d.promedio} <small class="text-secondary">${f.unidad}</small></td>

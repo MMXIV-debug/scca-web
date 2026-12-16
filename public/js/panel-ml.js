@@ -9,7 +9,8 @@ async function inicializarPanelMl(root) {
   let cursor = '0',
     next = '0',
     sensores = [],
-    pagina = [];
+    pagina = [],
+    ultimaCarga = 0;
   const configuracion = {
     politicas: {
       titulo: 'Políticas',
@@ -48,7 +49,7 @@ async function inicializarPanelMl(root) {
     reportes: {
       titulo: 'Reportes ML',
       descripcion:
-        'Resultados horarios por sensor y periodo. El CSV incluye todo el rango solicitado, hasta 10000 resultados. Los valores originales se conservan.',
+        'Consultá resultados horarios de pronóstico y calibración o evaluaciones por muestra del detector. El CSV exporta el tipo de reporte seleccionado, hasta 10000 registros.',
       columnas: [
         'id',
         'sensor_id',
@@ -63,6 +64,11 @@ async function inicializarPanelMl(root) {
     },
   };
   const cfg = configuracion[tab];
+  const tipoReporte = $('tipo');
+  const esReporteMuestras = () => tipoReporte?.value === 'muestras';
+  const columnas = () => esReporteMuestras()
+    ? ['id_muestra', 'sensor_id', 'perfil', 'origen', 'medido_en', 'estado', 'es_anomalia', 'modelo_version']
+    : cfg.columnas;
   if (!cfg) {
     $('mensaje').textContent = 'Sección inválida.';
     return;
@@ -215,7 +221,7 @@ async function inicializarPanelMl(root) {
     };
     for (const item of items) {
       const tr = document.createElement('tr');
-      for (const col of cfg.columnas) {
+      for (const col of columnas()) {
         const td = document.createElement('td');
         if (col === 'detalles') {
           const details = document.createElement('details'), summary = document.createElement('summary'), pre = document.createElement('pre');
@@ -233,6 +239,16 @@ async function inicializarPanelMl(root) {
           td.textContent = ({ anomalias: 'Anomalías', calibracion: 'Calibración', pronostico: 'Pronóstico' }[item.proposito] || texto(item.proposito));
         else if (tab === 'modelos' && col === 'horizonte_h')
           td.textContent = item.horizonte_h ? `${item.horizonte_h} h` : '—';
+        else if (esReporteMuestras() && col === 'estado')
+          td.textContent = ({
+            evaluado_demo: 'Evaluada', evaluado_legacy: 'Evaluada',
+            dato_invalido: 'Dato inválido', sin_modelo: 'Sin modelo',
+            ml_no_disponible: 'ML no disponible', respuesta_invalida: 'Respuesta inválida',
+          }[item.estado] || texto(item.estado));
+        else if (col === 'es_anomalia')
+          td.textContent = item.es_anomalia == null ? '—' : item.es_anomalia ? 'Sí' : 'No';
+        else if (col === 'medido_en')
+          td.textContent = new Date(item.medido_en).toLocaleString('es-BO', { timeZone: 'America/La_Paz' });
         else if (col === 'razones' && Array.isArray(item[col]))
           td.textContent = item[col].length ? item[col].map((r) => razones[r] || r.replaceAll('_', ' ')).join('; ') : 'Sin observaciones';
         else if (col === 'sensor' && item[col])
@@ -279,7 +295,7 @@ async function inicializarPanelMl(root) {
     }
     if (!items.length) {
       const tr = document.createElement('tr'), td = document.createElement('td');
-      td.colSpan = cfg.columnas.length + (tab === 'modelos' ? 1 : 0);
+      td.colSpan = columnas().length + (tab === 'modelos' ? 1 : 0);
       td.textContent = tab === 'modelos' ? (filas === $('filas') ? 'Todavía no hay modelos activos.' : 'No hay intentos anteriores.') : 'Sin registros.';
       tr.append(td);
       filas.append(tr);
@@ -294,6 +310,7 @@ async function inicializarPanelMl(root) {
       '?' +
       new URLSearchParams({
         sensorId: $('sensor').value,
+        tipo: tipoReporte.value,
         despuesDe: cursor,
         desde: new Date(desde.value).toISOString(),
         hasta: new Date(hasta.value).toISOString(),
@@ -301,8 +318,10 @@ async function inicializarPanelMl(root) {
     );
   }
   async function cargar() {
+    const solicitud = ++ultimaCarga;
     try {
       const d = await api(tab === 'reportes' ? urlReportes() : '/api/admin/ml/' + tab);
+      if (solicitud !== ultimaCarga) return;
       pagina = d.items;
       next = d.siguiente_despues_de || '0';
       if (tab === 'modelos') {
@@ -317,7 +336,9 @@ async function inicializarPanelMl(root) {
       $('exportar').disabled = tab !== 'reportes' || !pagina.length;
       $('mensaje').textContent = pagina.length
         ? `${pagina.length} registros mostrados.`
-        : 'Sin registros en este periodo.';
+        : tab === 'reportes' && !esReporteMuestras()
+          ? 'Sin resultados horarios en este periodo. Elegí «Evaluaciones por muestra» para consultar el detector.'
+          : 'Sin registros en este periodo.';
       if (tab === 'modelos') $('mensaje').textContent = `${(d.activos || pagina.filter((m) => m.activo)).length} modelos en uso. Un intento pendiente no reemplaza al modelo activo.`;
       if (tab === 'politicas') editarPolitica(pagina.find((p) => !p.vigente_hasta), d.referencias || [], d.variables || []);
       if (tab === 'modelos') {
@@ -327,6 +348,7 @@ async function inicializarPanelMl(root) {
           : 'Todavía no se ejecutó un ciclo. Evalúa candidatos para conocer si hay datos suficientes.';
       }
     } catch (e) {
+      if (solicitud !== ultimaCarga) return;
       pagina = [];
       dibujar([]);
       if (tab === 'modelos') {
@@ -745,14 +767,21 @@ async function inicializarPanelMl(root) {
   }
   $('titulo').textContent = cfg.titulo;
   $('descripcion').textContent = cfg.descripcion;
-  const tr = document.createElement('tr');
-  for (const c of [...cfg.columnas, ...(tab === 'modelos' ? ['acciones'] : [])]) {
-    const th = document.createElement('th');
-    th.textContent = ({ horizonte_h: 'Plazo', razones: 'Motivo / observación', proposito: 'Propósito' }[c] || c.replaceAll('_', ' '));
-    tr.append(th);
+  function actualizarCabecera() {
+    const tr = document.createElement('tr');
+    for (const c of [...columnas(), ...(tab === 'modelos' ? ['acciones'] : [])]) {
+      const th = document.createElement('th');
+      th.textContent = ({
+        horizonte_h: 'Plazo', razones: 'Motivo / observación', proposito: 'Propósito',
+        id_muestra: 'ID de muestra', medido_en: 'Medido en (Bolivia)',
+        es_anomalia: '¿Anomalía?', modelo_version: 'Versión del modelo',
+      }[c] || c.replaceAll('_', ' '));
+      tr.append(th);
+    }
+    $('cabecera').replaceChildren(tr);
+    if (tab === 'modelos') $('historial-cabecera').replaceChildren(tr.cloneNode(true));
   }
-  $('cabecera').append(tr);
-  if (tab === 'modelos') $('historial-cabecera').append(tr.cloneNode(true));
+  actualizarCabecera();
   $('filtro').hidden = tab !== 'reportes';
   $('exportar').textContent = 'Descargar CSV del periodo';
   $('actualizar').onclick = () => {
@@ -762,6 +791,14 @@ async function inicializarPanelMl(root) {
   $('filtro').onsubmit = (e) => {
     e.preventDefault();
     cursor = '0';
+    cargar();
+  };
+  if (tipoReporte) tipoReporte.onchange = () => {
+    cursor = '0';
+    actualizarCabecera();
+    dibujar([]);
+    $('exportar').disabled = true;
+    $('siguiente').hidden = true;
     cargar();
   };
   $('siguiente').onclick = () => {
@@ -775,7 +812,7 @@ async function inicializarPanelMl(root) {
       const url = URL.createObjectURL(await r.blob()),
         a = document.createElement('a');
       a.href = url;
-      a.download = 'reporte-ml.csv';
+      a.download = esReporteMuestras() ? 'evaluaciones-ml.csv' : 'reporte-ml.csv';
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (e) {

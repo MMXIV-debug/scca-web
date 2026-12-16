@@ -554,6 +554,15 @@ body.dashboard-body {
 
 /* Gráficos del visualizador */
 .grafico-alto { position: relative; height: clamp(280px, 32vw, 380px); }
+.grafico-alto canvas[hidden] { display: none !important; }
+.grafico-sin-datos:not([hidden]) {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  padding: 1rem;
+  text-align: center;
+}
 .grafico-navegacion {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;

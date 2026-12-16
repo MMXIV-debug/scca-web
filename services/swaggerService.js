@@ -102,6 +102,7 @@ function completarSwagger(documento) {
   for (const ruta of ['/api/admin/ml/reportes', '/api/admin/ml/reportes.csv']) {
     documento.paths[ruta].get.parameters = [
       { name: 'sensorId', in: 'query', required: true, schema: { type: 'integer', minimum: 1 } },
+      { name: 'tipo', in: 'query', schema: { type: 'string', enum: ['horarios', 'muestras'], default: 'horarios' } },
       ...['desde', 'hasta'].map(name => ({ name, in: 'query', schema: { type: 'string', format: 'date-time' } })),
       { name: 'despuesDe', in: 'query', schema: { type: 'string', default: '0' } },
     ];

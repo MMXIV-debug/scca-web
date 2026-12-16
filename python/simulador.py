@@ -147,7 +147,7 @@ if __name__ == "__main__":
     parser.add_argument("--esperar-primera", action="store_true")
     parser.add_argument("--demostrar", action="store_true", help="Un envío a la API y comprobación directa en PostgreSQL.")
     args = parser.parse_args()
-    intervalo = int(os.getenv("SIMULADOR_INTERVALO_S", "900"))
+    intervalo = int(os.getenv("SIMULADOR_INTERVALO_S", "300"))
     if intervalo < 1:
         raise ValueError("SIMULADOR_INTERVALO_S debe ser positivo.")
     if args.una_vez or args.demostrar:
@@ -163,10 +163,11 @@ if __name__ == "__main__":
             if args.esperar_primera:
                 time.sleep(intervalo)
             while True:
+                inicio = time.monotonic()
                 try:
                     insertar_lecturas()
                 except Exception as error:
                     print(f"Simulador: no se guardó la muestra ({type(error).__name__}). Revisa conexión, catálogos y unidades. Se reintentará en {intervalo} s.", flush=True)
-                time.sleep(intervalo)
+                time.sleep(max(0, intervalo - (time.monotonic() - inicio)))
         except KeyboardInterrupt:
             print("Simulador detenido.", flush=True)

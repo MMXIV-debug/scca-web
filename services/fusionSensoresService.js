@@ -112,25 +112,26 @@ function combinar(filas, { actual = false, ahora = Date.now() } = {}) {
   return otras;
 }
 
-// Recupera la última muestra evaluada de cada sensor antes de combinar las fuentes.
+// Recupera la última lectura vigente y aceptada de cada fuente para la tabla actual.
 async function mediciones(pool) {
   const { rows } = await pool.query(`
     SELECT s.id AS sensor_id,s.nodo_id,n.sitio_id,s.origen,upper(trim(s.modelo)) AS modelo,
       v.codigo,u.simbolo AS unidad,n.intervalo_muestreo_s AS intervalo,
-      l.valor::float AS valor,e.medido_en AS ultima_fecha,
-      (e.estado='evaluado_demo' AND e.es_anomalia=false AND e.modelo_version IS NOT NULL
-        AND e.nodo_id=s.nodo_id AND e.perfil=lower(trim(s.modelo))
-        AND n.estado='activo' AND l.calidad='valida') AS ml_utilizable
+      l.valor::float AS valor,l.medido_en AS ultima_fecha,true AS ml_utilizable
     FROM sensor s JOIN nodo n ON n.id=s.nodo_id
     JOIN sensor_variable sv ON sv.sensor_id=s.id JOIN variable v ON v.id=sv.variable_id
     JOIN unidad u ON u.id=v.unidad_id
-    LEFT JOIN LATERAL (SELECT * FROM evaluacion_muestra em WHERE em.sensor_id=s.id
-      AND em.estado='evaluado_demo' AND em.es_anomalia=false AND em.modelo_version IS NOT NULL
-      ORDER BY em.medido_en DESC,em.id_muestra DESC LIMIT 1) e ON true
-    LEFT JOIN lectura_original l ON l.sensor_id=s.id AND l.id_muestra=e.id_muestra AND l.variable_id=v.id
-    WHERE s.activo AND s.origen IN ('real','simulado') AND upper(trim(s.modelo)) IN ('DHT11','BME680')
+    JOIN LATERAL (SELECT lo.valor,lo.medido_en FROM lectura_original lo
+      JOIN evaluacion_muestra em ON em.sensor_id=lo.sensor_id AND em.id_muestra=lo.id_muestra
+      WHERE lo.sensor_id=s.id AND lo.variable_id=v.id AND lo.calidad='valida'
+        AND lo.medido_en BETWEEN now() - interval '30 minutes' AND now()
+        AND em.estado='evaluado_demo' AND em.es_anomalia=false AND em.modelo_version IS NOT NULL
+        AND em.nodo_id=s.nodo_id AND em.perfil=lower(trim(s.modelo))
+      ORDER BY lo.medido_en DESC,lo.id DESC LIMIT 1) l ON true
+    WHERE s.activo AND n.estado='activo' AND s.origen IN ('real','simulado')
+      AND upper(trim(s.modelo)) IN ('DHT11','BME680')
       AND v.codigo IN ('TEMP','HUM')`);
-  return combinar(rows, { actual: true });
+  return combinar(rows, { actual: true }).filter(r => r.ultima_medicion != null);
 }
 
 module.exports = { combinar, mediciones, fisico };

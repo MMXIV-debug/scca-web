@@ -137,7 +137,7 @@ Esta sección amplía el funcionamiento del sistema. Para ejecutar la entrega, s
 
 El iniciador ejecuta el simulador con la misma configuración del resto del sistema. Selecciona un sensor activo de origen `simulado` asociado a `CO`, `PM1`, `PM10` y `PM25`, y consulta sus unidades y coordenadas en la base en la nube. Si hay varios candidatos, `SIMULADOR_SENSOR_ID` permite indicar cuál utilizar; no depende de un identificador fijo.
 
-El simulador consulta Open-Meteo y estima PM1 como el 70 % de PM2.5. Envía las cuatro variables a `POST /api/lecturas` con la clave de la instalación. La API evalúa la muestra mediante ML y devuelve `guardada` o `cuarentena`. Se intenta enviar una muestra al arrancar y luego cada 900 segundos; `SIMULADOR_INTERVALO_S` permite modificar ese intervalo. Si el proveedor falla, el simulador informa el problema y reintenta sin detener el panel.
+El simulador consulta Open-Meteo y estima PM1 como el 70 % de PM2.5. Envía las cuatro variables a `POST /api/lecturas` con la clave de la instalación. La API evalúa la muestra mediante ML y devuelve `guardada` o `cuarentena`. Se intenta enviar una muestra al arrancar y luego cada 5 minutos (300 segundos). `SIMULADOR_INTERVALO_S` permite modificar ese intervalo. Si el proveedor falla, el simulador informa el problema y reintenta sin detener el panel.
 
 El ESP32 debe estar encendido y configurado con la red, la dirección de la API y los identificadores de la instalación. `IOT_API_KEY` debe coincidir con `API_KEY` del dispositivo. Si cambia `API_PORT`, también debe actualizarse la dirección de destino del ESP32.
 
