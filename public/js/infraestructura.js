@@ -331,7 +331,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const mNodo = campo(formMant, 'Nodo', 'select', '', 'Elegí el equipo sobre el que realizaste el trabajo o querés cambiar de estado.');
       llenarSelect(mNodo, d.nodos.map((n) => [String(n.id), `#${n.id} · ${n.codigo} (${n.estado})`]));
       const mSens = campo(formMant, 'Sensor específico (opcional)', 'select', '', 'Dejalo en «Ninguno» si aplica a todo el nodo, o elegí un sensor puntual.');
-      llenarSelect(mSens, [['', '— Ninguno / todo el nodo —'], ...d.sensores.map((s) => [String(s.id), `#${s.id} · ${s.codigo} (${s.modelo})`])]);
+      const actualizarSensoresMantenimiento = () => {
+        const sensoresDelNodo = d.sensores.filter((sensor) => String(sensor.nodo_id) === mNodo.value);
+        llenarSelect(mSens, [
+          ['', '— Ninguno / todo el nodo —'],
+          ...sensoresDelNodo.map((sensor) => [String(sensor.id), `#${sensor.id} · ${sensor.codigo} (${sensor.modelo})`]),
+        ]);
+      };
+      mNodo.addEventListener('change', actualizarSensoresMantenimiento);
+      actualizarSensoresMantenimiento();
       const mTipo = campo(formMant, 'Tipo de intervención', 'select', '', 'Indicá qué clase de tarea se realizó sobre el equipo.');
       llenarSelect(mTipo, [['limpieza', 'Limpieza'], ['calibracion', 'Calibración'], ['reparacion', 'Reparación'], ['instalacion', 'Instalación'], ['reemplazo', 'Reemplazo']]);
       const mEstado = campo(formMant, 'Cambiar estado del nodo (opcional)', 'select', '', 'Elegí «Inactivo» para inhabilitar el nodo, «En mantenimiento» para pausar alertas, o «Activo» para habilitarlo.');
@@ -341,9 +349,17 @@ document.addEventListener('DOMContentLoaded', () => {
       const btnMant = document.createElement('button');
       btnMant.className = 'btn btn-primary btn-sm';
       btnMant.textContent = 'Registrar mantenimiento';
-      formMant.append(btnMant);
+      const errorMant = document.createElement('p');
+      errorMant.className = 'text-danger small mt-2 mb-0';
+      errorMant.setAttribute('role', 'alert');
+      errorMant.hidden = true;
+      formMant.append(btnMant, errorMant);
       formMant.onsubmit = async (e) => {
         e.preventDefault();
+        if (btnMant.disabled) return;
+        errorMant.hidden = true;
+        errorMant.textContent = '';
+        btnMant.disabled = true;
         try {
           await api('/mantenimientos', 'POST', {
             nodo_id: Number(mNodo.value),
@@ -354,7 +370,12 @@ document.addEventListener('DOMContentLoaded', () => {
           });
           setMsg('Mantenimiento registrado correctamente.');
           await cargar();
-        } catch (err) { setMsg(err.message, true); }
+        } catch (err) {
+          errorMant.textContent = err.message;
+          errorMant.hidden = false;
+        } finally {
+          btnMant.disabled = false;
+        }
       };
       secMant.append(formMant);
 
