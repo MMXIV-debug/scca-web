@@ -182,6 +182,7 @@ if __name__ == "__main__":
                     pausado = insertar_lecturas(espera_real_s=espera_real_s, pausado=pausado)
                 except Exception as error:
                     print(f"Simulador: no se guardó la muestra ({type(error).__name__}). Revisa conexión, catálogos y unidades. Se reintentará en {intervalo} s.", flush=True)
-                time.sleep(max(0, intervalo - (time.monotonic() - inicio)))
+                espera = min(intervalo, 5) if pausado else intervalo
+                time.sleep(max(0, espera - (time.monotonic() - inicio)))
         except KeyboardInterrupt:
             print("Simulador detenido.", flush=True)

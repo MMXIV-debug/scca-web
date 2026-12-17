@@ -141,7 +141,7 @@ El simulador consulta Open-Meteo y estima PM1 como el 70 % de PM2.5. Envía las 
 
 Con `node iniciar.js`, cada simulador del arranque comprueba si la API recibió una muestra física reciente antes de su siguiente envío. Si el sensor físico pertenece al mismo nodo, o es del mismo modelo y sitio, el simulador correspondiente entra en pausa. Los demás continúan. Cuando expira la actividad física, el simulador reanuda su envío en el siguiente ciclo. La vigencia predeterminada es de 300 segundos y se configura con `SIMULADOR_ESPERA_REAL_S` o `SIMULADOR_BME_ESPERA_REAL_S`. El valor `0` deshabilita el relevo en ese simulador.
 
-La decisión usa el momento de recepción y el de medición. Los reenvíos antiguos y las muestras que fallan la validación física no desplazan al simulador. Una muestra física marcada como inusual por ML puede confirmar actividad si pasó la validación de datos.
+La decisión usa el momento de recepción y el de medición para descartar reenvíos antiguos. Para el DHT11, una temperatura negativa en su captura más reciente habilita de inmediato el simulador correspondiente, que comprueba cada cinco segundos mientras está en pausa. Una cuarentena por otro motivo no activa ese relevo. Una captura reciente posterior con temperatura no negativa vuelve a dar prioridad al DHT11. Los otros modelos mantienen su comprobación de actividad y validez.
 
 Para Open-Meteo, las muestras dentro de los rangos configurados se guardan si el detector de demostración las marca como inusuales. La evaluación conserva la marca de anomalía y el origen simulado. Los datos inválidos y las demás anomalías conservan sus reglas de cuarentena.
 
