@@ -26,10 +26,10 @@ def metricas_clasificacion(real,predicho):
         'fpr':fp/(fp+tn) if fp+tn else 1.0}
 
 
-def evaluar_anomalias(carpeta,meta,politica,informe,registro,estado,terminar):
+def evaluar_anomalias(carpeta,meta,politica,informe,registro,estado,terminar,*,permitir_reuso=False):
     criterios={**CRITERIOS,**politica.get('anomalias',{})}
     if politica.get('arranque_demo'):
-        return evaluar_arranque(carpeta,meta,criterios,informe,registro,estado,terminar)
+        return evaluar_arranque(carpeta,meta,criterios,informe,registro,estado,terminar,permitir_reuso=permitir_reuso)
     if any(not isinstance(criterios[k],int) or criterios[k]<minimo for k,minimo in [('muestras_entrenamiento',50),('dias_minimos',1),('normales_prueba',10),('fallos_prueba',10)]) or not .5<=criterios['precision_minima']<=1 or not .5<=criterios['recall_minimo']<=1 or not 0<=criterios['fpr_maxima']<=.5:
         raise ValueError('Criterios de anomalías inválidos.')
     informe['criterios_anomalias']=criterios
@@ -94,7 +94,7 @@ def evaluar_anomalias(carpeta,meta,politica,informe,registro,estado,terminar):
     return terminar()
 
 
-def evaluar_arranque(carpeta,meta,criterios,informe,registro,estado,terminar):
+def evaluar_arranque(carpeta,meta,criterios,informe,registro,estado,terminar,*,permitir_reuso=False):
     columnas=list(meta['unidades'])
     if meta.get('historial_fuente'):
         datos=pd.read_csv(Path(carpeta)/'historial_fuente.csv',index_col='medido_en')[columnas].dropna()
@@ -117,7 +117,8 @@ def evaluar_arranque(carpeta,meta,criterios,informe,registro,estado,terminar):
     informe['entrenamiento_sha256']=hash_archivo(Path(carpeta)/('historial_fuente.csv' if meta.get('historial_fuente') else 'originales.csv'))
     contaminacion=min(0.05,max(0.01,float(criterios.get('fpr_maxima',0.05))))
     previo=estado['modelos'].get(estado['activos'].get(informe['clave']),{})
-    if (previo.get('entrenamiento_sha256')==informe['entrenamiento_sha256']
+    mismos_datos = previo.get('entrenamiento_sha256') == informe['entrenamiento_sha256']
+    if (mismos_datos and not permitir_reuso
             and previo.get('parametros',{}).get('contamination')==contaminacion):
         informe['razones']=['sin_datos_nuevos'];return terminar()
     modelo=IsolationForest(n_estimators=100,contamination=contaminacion,random_state=42,n_jobs=1).fit(datos)
@@ -128,6 +129,8 @@ def evaluar_arranque(carpeta,meta,criterios,informe,registro,estado,terminar):
         'vigente_comparado':estado['activos'].get(informe['clave']),
         'metricas':{'ajuste':{'n':len(datos),'inusuales':int((pred==-1).sum())},'precision':None,'recall':None},
         'particiones':{'ajuste_no_supervisado':{'n':len(datos),'inicio':datos.index[0].isoformat(),'fin':datos.index[-1].isoformat()}}})
+    if mismos_datos and permitir_reuso:
+        informe['razones'].append('reentrenamiento_manual_mismas_muestras')
     artefacto=registro.raiz/'versiones'/informe['version']/'modelo.joblib';joblib.dump(modelo,artefacto)
     informe.update({'artefacto':artefacto.relative_to(registro.raiz).as_posix(),'sha256':hash_archivo(artefacto)})
     return terminar()

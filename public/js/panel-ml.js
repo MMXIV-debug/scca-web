@@ -212,6 +212,8 @@ async function inicializarPanelMl(root) {
       respaldo_persistencia_sin_mejora_demostrada: 'Respaldo: conserva el último valor; sin mejora demostrada',
       muestras_insuficientes_arranque: 'Faltan muestras completas para el arranque',
       sin_datos_nuevos: 'No hay datos nuevos para entrenar; se conserva el modelo activo',
+      reentrenamiento_manual_mismas_muestras: 'Reentrenado para demostración con las mismas muestras',
+      reentrenamiento_con_historial: 'Entrenado para demostración con lecturas históricas',
       sin_referencia: 'Falta una referencia compatible',
       sin_pares_de_referencia_validos: 'No hay pares de referencia válidos',
       sin_etiquetas_y_politica_especifica_para_anomalias:

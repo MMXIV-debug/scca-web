@@ -28,7 +28,8 @@ function iniciarObservadores(
   {
     eventos = lecturaEventos,
     canal = 'scca_lecturas',
-    ambientales = () => require('./alertasAmbientalesService').comprobarAmbientales(pool),
+    ambientales = () =>
+      require('./alertasAmbientalesService').comprobarAmbientales(pool, undefined, { omitirSiOcupado: true }),
     tecnicas = () =>
       require('./alertasService')
         .crearAlertasService(pool)
@@ -65,7 +66,7 @@ function iniciarObservadores(
           tareas.push(Promise.resolve().then(tecnicas));
         const resultados = await Promise.allSettled(tareas);
         for (const r of resultados) if (r.status === 'rejected') eventos.emit('error', r.reason);
-        if (resultados.some((r) => r.status === 'fulfilled'))
+        if (resultados.some((r) => r.status === 'fulfilled' && r.value !== null))
           await eventos.publicar('AlertasActualizadas', {});
       }
     } finally {

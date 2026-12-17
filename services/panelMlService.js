@@ -212,19 +212,23 @@ function crearRouterPanelMl(pool, auth, soloAdmin) {
         throw fallo(409, 'Ya hay una evaluación en curso.');
       entrenamiento = { estado: 'ejecutando', inicio: new Date().toISOString() };
       try {
-        await vigente(pool);
+        const politica = await vigente(pool);
+        const sensoresDefensa = politica.configuracion.arranque_demo ? [2, 3] : [];
         await pool.query(
-          "INSERT INTO auditoria_evento(usuario_id,entidad,accion,motivo) VALUES($1,'registro_ml','solicitar_ciclo','Evaluación de candidatos solicitada desde el panel')",
-          [req.user.id],
+          "INSERT INTO auditoria_evento(usuario_id,entidad,accion,motivo,datos_despues) VALUES($1,'registro_ml','solicitar_ciclo',$2,$3::jsonb)",
+          [req.user.id, 'Evaluación de candidatos solicitada desde el panel',
+            sensoresDefensa.length ? JSON.stringify({ sensores: sensoresDefensa, modo: 'arranque_demo' }) : null],
         );
         const root = path.resolve(__dirname, '..');
+        const argumentos = ['-u', path.join(root, 'ml_engine/ciclo_automatico.py')];
+        if (sensoresDefensa.length) argumentos.push('--sensores-demo', ...sensoresDefensa.map(String));
         const child = spawn(
           path.join(
             root,
             '.venv',
             process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
           ),
-          ['-u', path.join(root, 'ml_engine/ciclo_automatico.py')],
+          argumentos,
           { cwd: root, env: process.env, windowsHide: true, stdio: 'ignore' },
         );
         child.on('error', () => {

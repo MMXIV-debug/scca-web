@@ -1,3 +1,4 @@
+const { conBloqueoAlertas } = require('./transaccionAlertas');
 const error = (status, mensaje) => Object.assign(new Error(mensaje), { status });
 function crearAlertasService(pool) {
   async function auditar(c, usuario, id, accion, motivo, datos) {
@@ -8,10 +9,7 @@ function crearAlertasService(pool) {
     let politica=null;
     if(umbral==null){politica=await require('./politicasService').vigente(pool);umbral=politica.sin_datos_seg;}
     if (!Number.isInteger(umbral) || umbral < 60 || umbral > 604800) throw error(400, 'El umbral debe estar entre 60 y 604800 segundos.');
-    const c = await pool.connect();
-    try {
-      await c.query('BEGIN');
-      await c.query('SELECT pg_advisory_xact_lock(192838,1)');
+    return conBloqueoAlertas(pool, 192838, !usuario, async c => {
       if (usuario) {
         const r = await c.query(`SELECT u.id FROM usuario u JOIN rol r ON r.id=u.rol_id WHERE u.id=$1
           AND u.activo AND u.estado='aprobado' AND r.nombre='Administrador' FOR SHARE OF u`, [usuario]);
@@ -66,9 +64,8 @@ function crearAlertasService(pool) {
           nodosRecuperados++;
         }
       }
-      await c.query('COMMIT'); return { abiertas, resueltas, nodos_sin_datos: nodosSinDatos, nodos_recuperados: nodosRecuperados, sensores_comprobados: sensores.rowCount, umbral_s: umbral };
-    } catch (e) { await c.query('ROLLBACK'); throw e; }
-    finally { c.release(); }
+      return { abiertas, resueltas, nodos_sin_datos: nodosSinDatos, nodos_recuperados: nodosRecuperados, sensores_comprobados: sensores.rowCount, umbral_s: umbral };
+    });
   }
   async function listarVisualizador() {
     const { rows } = await pool.query(`SELECT a.id::text,a.tipo,a.nodo_id,a.regla,a.valor,
@@ -129,7 +126,7 @@ function iniciarMonitorAlertas(pool) {
     if (ejecutando) return;
     ejecutando = true;
     try { await servicio.comprobar(null, process.env.ML_POLITICA_VERSIONADA==='true'?null:Number(process.env.ALERTAS_SIN_DATOS_S || 300)); }
-    catch { console.error('No se pudo comprobar inactividad de sensores.'); }
+    catch (e) { console.error('No se pudo comprobar inactividad de sensores.', e.code || e.message); }
     finally { ejecutando = false; }
   }, 10000);
   timer.unref(); return timer;

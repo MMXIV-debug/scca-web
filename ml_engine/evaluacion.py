@@ -111,7 +111,7 @@ def candidatos(proposito, arranque=False, variable='PM25'):
                                     max_depth=3, learning_rate=.05, random_state=42, n_jobs=1)}
 
 
-def evaluar_dataset(carpeta, raiz_registro, proposito='calibracion', variable='PM25', horizonte=1, politica=None):
+def evaluar_dataset(carpeta, raiz_registro, proposito='calibracion', variable='PM25', horizonte=1, politica=None, *, permitir_reuso=False, usar_historial=False):
     politica = dict(politica or POLITICA)
     if proposito not in ('calibracion', 'pronostico', 'anomalias'):
         raise ValueError('Propósito no compatible.')
@@ -138,6 +138,8 @@ def evaluar_dataset(carpeta, raiz_registro, proposito='calibracion', variable='P
         carpeta_version.mkdir(parents=True)
 
         def terminar():
+            if usar_historial:
+                informe['razones'].append('reentrenamiento_con_historial')
             escribir_json(carpeta_version / 'informe.json', informe)
             estado['modelos'][version] = informe
             estado['eventos'].append({'fecha': ahora(), 'accion': 'evaluar', 'version': version, 'estado': informe['estado']})
@@ -148,7 +150,7 @@ def evaluar_dataset(carpeta, raiz_registro, proposito='calibracion', variable='P
 
         if proposito == 'anomalias':
             from anomalias import evaluar_anomalias
-            return evaluar_anomalias(carpeta,manifiesto,politica,informe,registro,estado,terminar)
+            return evaluar_anomalias(carpeta,manifiesto,politica,informe,registro,estado,terminar,permitir_reuso=permitir_reuso)
         if proposito=='pronostico' and politica.get('arranque_demo') and manifiesto.get('historial_fuente'):
             horas=pd.read_csv(Path(carpeta)/'historial_fuente.csv',index_col='medido_en')
             horas.index=pd.DatetimeIndex([instante_utc(t) for t in horas.index],name='medido_en')

@@ -1,10 +1,12 @@
 const { vigente } = require('./politicasService');
+const { conBloqueoAlertas } = require('./transaccionAlertas');
 async function comprobarAmbientales(
   pool,
   obtenerActivos = async () => {
     const r = await require('./panelMlService').ml('api/v2/modelos/registro');
     return (r.activos || r.items.filter((m) => m.activo)).map((m) => m.version);
   },
+  { omitirSiOcupado = false } = {},
 ) {
   const p = await vigente(pool);
   let activos = [];
@@ -15,10 +17,7 @@ async function comprobarAmbientales(
       /* No crear alertas con un modelo cuyo estado no se puede verificar. */
     }
   }
-  const c = await pool.connect();
-  try {
-    await c.query('BEGIN');
-    await c.query('SELECT pg_advisory_xact_lock(192839,1)');
+  return conBloqueoAlertas(pool, 192839, omitirSiOcupado, async (c) => {
     const sensores = (
       await c.query(
         "SELECT s.id,s.nodo_id,s.origen,s.modelo,n.intervalo_muestreo_s FROM sensor s JOIN nodo n ON n.id=s.nodo_id WHERE s.activo AND n.estado NOT IN ('inactivo','mantenimiento')",
@@ -175,14 +174,8 @@ async function comprobarAmbientales(
         });
         resueltas++;
       }
-    await c.query('COMMIT');
     return { creadas, resueltas, politica_version: p.version };
-  } catch (e) {
-    await c.query('ROLLBACK');
-    throw e;
-  } finally {
-    c.release();
-  }
+  });
 }
 function iniciarAmbientales(pool) {
   if (process.env.ALERTAS_AMBIENTALES_AUTO !== 'true') return;
@@ -191,9 +184,9 @@ function iniciarAmbientales(pool) {
     if (ocupado) return;
     ocupado = true;
     try {
-      await comprobarAmbientales(pool);
-    } catch {
-      console.error('No se pudieron evaluar umbrales ambientales.');
+      await comprobarAmbientales(pool, undefined, { omitirSiOcupado: true });
+    } catch (e) {
+      console.error('No se pudieron evaluar umbrales ambientales.', e.code || e.message);
     } finally {
       ocupado = false;
     }
