@@ -20,6 +20,7 @@ def sensor_real_activo(sensor_id, espera_s, database_url, conexion=None):
                 JOIN nodo nodo_real ON nodo_real.id = fisico.nodo_id
                 WHERE simulado.id = %s AND simulado.origen = 'simulado'
                   AND fisico.activo AND fisico.origen = 'real'
+                  AND muestra.estado <> 'dato_invalido'
                   AND (
                     nodo_real.id = nodo_simulado.id OR (
                       nodo_real.sitio_id = nodo_simulado.sitio_id

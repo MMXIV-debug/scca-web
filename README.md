@@ -141,7 +141,9 @@ El simulador consulta Open-Meteo y estima PM1 como el 70 % de PM2.5. Envía las 
 
 Con `node iniciar.js`, cada simulador del arranque comprueba si la API recibió una muestra física reciente antes de su siguiente envío. Si el sensor físico pertenece al mismo nodo, o es del mismo modelo y sitio, el simulador correspondiente entra en pausa. Los demás continúan. Cuando expira la actividad física, el simulador reanuda su envío en el siguiente ciclo. La vigencia predeterminada es de 300 segundos y se configura con `SIMULADOR_ESPERA_REAL_S` o `SIMULADOR_BME_ESPERA_REAL_S`. El valor `0` deshabilita el relevo en ese simulador.
 
-La decisión usa el momento de recepción y el de medición para que un reenvío de datos antiguos no desplace al simulador. Una muestra física en cuarentena confirma que el nodo está transmitiendo. Su estado de calidad sigue siendo el que decidió la API.
+La decisión usa el momento de recepción y el de medición. Los reenvíos antiguos y las muestras que fallan la validación física no desplazan al simulador. Una muestra física marcada como inusual por ML puede confirmar actividad si pasó la validación de datos.
+
+Para Open-Meteo, las muestras dentro de los rangos configurados se guardan si el detector de demostración las marca como inusuales. La evaluación conserva la marca de anomalía y el origen simulado. Los datos inválidos y las demás anomalías conservan sus reglas de cuarentena.
 
 El ESP32 debe estar encendido y configurado con la red, la dirección de la API y los identificadores de la instalación. `IOT_API_KEY` debe coincidir con `API_KEY` del dispositivo. Si cambia `API_PORT`, también debe actualizarse la dirección de destino del ESP32.
 

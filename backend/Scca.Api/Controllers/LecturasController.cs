@@ -254,7 +254,7 @@ public sealed class LecturasController(
                 var fueraFisico = l.VariableCodigo switch
                 {
                     "TEMP" => perfil == "dht11" ? (l.Valor < 0 || l.Valor > 50) : (l.Valor < -40 || l.Valor > 85),
-                    "HUM" => l.Valor < 0 || l.Valor > 100,
+                    "HUM" => perfil == "dht11" ? (l.Valor < 5 || l.Valor > 95) : (l.Valor < 0 || l.Valor > 100),
                     "PRES" => l.Valor < 300 || l.Valor > 1100,
                     "GAS" => l.Valor <= 0,
                     _ => l.Valor < 0
@@ -329,6 +329,8 @@ public sealed class LecturasController(
                     lote.MlCaido = true;
             }
 
+            bool avisoDemoOpenMeteo = perfil == "contaminantes_simulados"
+                && estadoMl == "evaluado_demo" && esAnomalia == true;
             var evaluacionMl = new
             {
                 perfil,
@@ -344,7 +346,9 @@ public sealed class LecturasController(
                 motivosInvalidos = aCuarentenaPorDatoInvalido ? motivosInvalidos : null,
                 interpretacion = aCuarentenaPorDatoInvalido
                     ? "Muestra retenida en cuarentena por validación de datos inválidos; pendiente de revisión administrativa."
-                    : "Una anomalía indica una lectura inusual; no confirma un fallo de sensor.",
+                    : avisoDemoOpenMeteo
+                        ? "El detector de demostración marcó la muestra de Open-Meteo como inusual. Se conserva como dato simulado con su evaluación."
+                        : "Una anomalía indica una lectura inusual; no confirma un fallo de sensor.",
                 procedenciaVariables = perfil == "contaminantes_simulados"
                     ? new Dictionary<string, string> { ["PM25"] = "Open-Meteo/CAMS", ["PM10"] = "Open-Meteo/CAMS", ["CO"] = "Open-Meteo/CAMS", ["PM1"] = "estimado: 0.70 × PM25" }
                     : null
@@ -368,7 +372,7 @@ public sealed class LecturasController(
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
 
-            var irACuarentena = aCuarentenaPorDatoInvalido || esAnomalia == true;
+            var irACuarentena = aCuarentenaPorDatoInvalido || (esAnomalia == true && !avisoDemoOpenMeteo);
             var idsGuardados = new List<long>();
             if (irACuarentena)
             {
