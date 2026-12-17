@@ -10,6 +10,7 @@ from psycopg2.extras import RealDictCursor
 import requests
 from dotenv import load_dotenv
 from adaptadores import OpenMeteoAdapter
+from relevo_simulador import sensor_real_activo
 
 load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env"))
 CODIGOS = {"PM1": "PM1", "PM25": "PM2.5", "PM10": "PM10", "CO": "CO"}
@@ -65,7 +66,7 @@ def comprobar_en_base(muestra, estado):
                 raise RuntimeError('La API devolvió un estado de guardado desconocido.')
 
 
-def insertar_lecturas(demostrar=False):
+def insertar_lecturas(demostrar=False, espera_real_s=0, pausado=False):
     with psycopg2.connect(os.environ["DATABASE_URL"], connect_timeout=5) as conexion:
         with conexion.cursor() as cursor:
             cursor.execute("""
@@ -86,6 +87,14 @@ def insertar_lecturas(demostrar=False):
                 sensor_id = candidatos[0]
             else:
                 raise ValueError("Configura SIMULADOR_SENSOR_ID: debe existir un sensor simulado con PM1, PM25, PM10 y CO.")
+
+            real = sensor_real_activo(sensor_id, espera_real_s, os.environ["DATABASE_URL"], conexion)
+            if real:
+                if not pausado:
+                    print(f"Simulador {sensor_id} en pausa: nodo físico {real['nodo']} (sensor {real['sensorId']}).", flush=True)
+                return True
+            if pausado:
+                print(f"Simulador {sensor_id} reanudado: sin actividad física reciente.", flush=True)
 
             cursor.execute("""
                 SELECT v.codigo, v.id, v.unidad_id, u.simbolo
@@ -139,6 +148,7 @@ def insertar_lecturas(demostrar=False):
         print(f"\n2. RESPUESTA API: HTTP {respuesta.status_code} | estado: {resultado['estado']}\n   Sensor: {resultado['sensorId']} | Muestra: {resultado['idMuestra']} | IDs: {resultado.get('ids', [])}", flush=True)
         comprobar_en_base(muestra, resultado['estado'])
     print(f"Simulador: muestra {id_muestra}, sensor {sensor_id}, estado {resultado['estado']}. Cuatro variables de origen simulado; fuente Open-Meteo, PM1 estimado.", flush=True)
+    return False
 
 
 if __name__ == "__main__":
@@ -148,8 +158,11 @@ if __name__ == "__main__":
     parser.add_argument("--demostrar", action="store_true", help="Un envío a la API y comprobación directa en PostgreSQL.")
     args = parser.parse_args()
     intervalo = int(os.getenv("SIMULADOR_INTERVALO_S", "300"))
+    espera_real_s = int(os.getenv("SIMULADOR_ESPERA_REAL_S", "300"))
     if intervalo < 1:
         raise ValueError("SIMULADOR_INTERVALO_S debe ser positivo.")
+    if espera_real_s < 0:
+        parser.error("SIMULADOR_ESPERA_REAL_S no puede ser negativo.")
     if args.una_vez or args.demostrar:
         try:
             insertar_lecturas(demostrar=args.demostrar)
@@ -159,13 +172,14 @@ if __name__ == "__main__":
             print(f'\nNO COMPROBADO ({type(error).__name__}). Revisa que node iniciar.js esté abierto y que API, PostgreSQL y Open-Meteo estén disponibles. Si la API respondió, la muestra puede estar guardada; conserva el ID mostrado.', flush=True)
             raise SystemExit(1)
     else:
+        pausado = False
         try:
             if args.esperar_primera:
                 time.sleep(intervalo)
             while True:
                 inicio = time.monotonic()
                 try:
-                    insertar_lecturas()
+                    pausado = insertar_lecturas(espera_real_s=espera_real_s, pausado=pausado)
                 except Exception as error:
                     print(f"Simulador: no se guardó la muestra ({type(error).__name__}). Revisa conexión, catálogos y unidades. Se reintentará en {intervalo} s.", flush=True)
                 time.sleep(max(0, intervalo - (time.monotonic() - inicio)))

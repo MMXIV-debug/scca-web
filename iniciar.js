@@ -305,7 +305,7 @@ async function iniciar() {
       ejecutar('simulador continuo', python, ['-u', 'python/simulador.py'], entorno, true, false);
     for (const { id: sensorBme, codigo } of bmeActivos)
       ejecutar(codigo, python,
-        ['-u', 'python/simulador_bme680.py', '--sensor-id', String(sensorBme), '--api', `http://127.0.0.1:${api}`, '--intervalo-s', '60', '--espera-real-s', '0', '--anomalias-por-hora', '0'],
+        ['-u', 'python/simulador_bme680.py', '--sensor-id', String(sensorBme), '--api', `http://127.0.0.1:${api}`, '--intervalo-s', '60', '--anomalias-por-hora', '0'],
         entorno, true, false);
   }
   if (!process.argv.includes('--sin-navegador')) {
